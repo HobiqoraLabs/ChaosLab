@@ -24,7 +24,7 @@ process, port, container, or directory name.
 - `cmd`: Cobra command tree, flags, argument validation, and user-facing output.
 - `internal/project`: project initialization, config parsing, and context lookup.
 - `internal/definition`: target and experiment YAML models, validation, and file IO.
-- `internal/safety` (planned): preflight checks, scope limits, and stop behavior.
+- `internal/safety`: builds read-only previews from validated project definitions; future preflight checks and stop behavior live here.
 - `internal/engine` (planned): experiment lifecycle orchestration.
 - `internal/fault` (planned): bounded, explicitly selected fault implementations.
 - `internal/observe` (planned): baseline, run, and recovery observations.

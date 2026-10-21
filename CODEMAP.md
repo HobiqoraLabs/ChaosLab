@@ -18,6 +18,7 @@ that form the current CLI. Update it in the same change that adds or moves code.
 | `experimentCreate.go` | `experimentCreateCmd` writes a new bounded YAML definition. |
 | `experimentList.go` | `experimentListCmd` lists definitions after validating them and their target references. |
 | `experimentValidate.go` | `experimentValidateCmd` validates one definition and reports its plan without executing it. |
+| `experimentPlan.go` | `experimentPlanCmd` displays validated scope, limits, and checks that were not performed, without contacting the target. |
 | `experimentRun.go` | Validates a named definition, then reports that execution is not implemented. It never injects a fault. |
 | `experimentRunTest.go` | Hidden legacy scaffold command that now returns an error instead of simulating success. |
 | `experimentStop.go` | Stop-command placeholder; there is no active execution engine yet. |
@@ -31,6 +32,8 @@ that form the current CLI. Update it in the same change that adds or moves code.
 | `definition/model.go` | `Target`, `Experiment`, and `Fault` YAML shapes; `ValidateTarget` and `ValidateExperiment` enforce supported values and limits. |
 | `definition/files.go` | `SaveTarget`, `LoadTarget`, `ListTargets`, `SaveExperiment`, `ValidateExperimentFile`, and `ListExperiments` manage project-local YAML files. New definition writes use exclusive creation and do not replace existing files. |
 | `definition/definition_test.go` | Verifies validation bounds and project-local definition persistence. |
+| `safety/plan.go` | `BuildPlan` assembles a read-only preview from validated project, target, and experiment data. It makes no network calls. |
+| `safety/plan_test.go` | Verifies that a valid definition produces a scoped preview and missing definitions are rejected. |
 
 ## Documentation
 

@@ -61,6 +61,9 @@ probability is a decimal from greater than zero through 1. Experiment duration
 is limited to 5 minutes; latency delay is limited to 10 seconds.
 
 `chaos experiment validate NAME` checks the YAML, limits, and referenced target.
+`chaos experiment plan NAME` shows the selected project, target URL, fault
+parameters, duration, validated scope, and checks that were not performed. It
+does not check service reachability and makes no network requests.
 `chaos experiment run NAME` currently validates the same definition, then stops
 with a message that execution is unavailable. No command currently injects
 latency or errors.
