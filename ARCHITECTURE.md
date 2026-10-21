@@ -1,0 +1,42 @@
+# Chaos Lab architecture
+
+Chaos Lab is a local-first Go CLI. Cobra commands parse input and call packages
+that own project context, definitions, validation, safety, execution, observation,
+storage, and reporting. Command handlers should stay thin and should not contain
+fault-injection logic.
+
+## Planned dependency flow
+
+```text
+cmd -> project context -> definition and validation -> safety -> engine
+                                                     -> observation
+engine -> fault adapters
+engine and observation -> local SQLite store -> report
+```
+
+Project context comes only from `.chaos/config.yaml`, the current directory and
+its parents, or an explicit `--project` directory. Target names are references
+to definitions within that selected project; they are never inferred from a
+process, port, container, or directory name.
+
+## Package responsibilities
+
+- `cmd`: Cobra command tree, flags, argument validation, and user-facing output.
+- `internal/project`: project initialization, config parsing, and context lookup.
+- `internal/definition`: target and experiment YAML models, validation, and file IO.
+- `internal/safety` (planned): preflight checks, scope limits, and stop behavior.
+- `internal/engine` (planned): experiment lifecycle orchestration.
+- `internal/fault` (planned): bounded, explicitly selected fault implementations.
+- `internal/observe` (planned): baseline, run, and recovery observations.
+- `internal/store` (planned): local SQLite history.
+- `internal/report` (planned): local text and file exports from saved runs.
+
+Keep package dependencies pointed inward toward small interfaces. In particular,
+`cmd` should not implement targets, safety policy, fault behavior, or persistence.
+
+## Documentation expectations
+
+Exported Go identifiers get Go doc comments. Non-obvious internal behavior gets
+short comments at the decision point. This file explains package boundaries;
+`CODEMAP.md` records files and key functions, and `CONFIGURATION.md` documents
+the YAML formats. Update those files when packages, commands, or schemas change.
