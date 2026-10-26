@@ -1,5 +1,9 @@
 # Run Chaos Lab with Docker
 
+For direct use on your computer, install the `chaos` executable once and run
+it from each project directory. See [INSTALL.md](INSTALL.md). This Docker guide
+covers the optional container workflow.
+
 The image packages the Go CLI. Compose mounts a project directory at
 `/workspace`, so `.chaos/config.yaml`, targets, and experiment definitions are
 saved on the host and remain available between container runs.

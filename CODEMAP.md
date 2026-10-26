@@ -7,6 +7,7 @@ that form the current CLI. Update it in the same change that adds or moves code.
 
 | File | Responsibility |
 | --- | --- |
+| `chaos/main.go` | Executable entry point; starts the Cobra CLI and produces the lowercase `chaos` binary. |
 | `root.go` | Creates the Cobra root command, defines `--project`, opens the guided menu for interactive no-argument use, and exits nonzero on command errors. |
 | `ui.go` | Provides the terminal menu shell, entry behavior, terminal detection, shared prompts, and project status header. |
 | `uiProject.go` | Guides project selection, project detail viewing, and safe initialization. |
@@ -46,6 +47,7 @@ that form the current CLI. Update it in the same change that adds or moves code.
 
 - `ARCHITECTURE.md` describes package boundaries and dependency direction.
 - `CONFIGURATION.md` documents the project, target, and experiment YAML formats.
+- `INSTALL.md` explains one-time host installation and project initialization.
 - `DOCKER.md` describes building and running the CLI with a mounted project directory.
 - `CODEMAP.md` (this file) maps source files and key functions to their roles.
 
