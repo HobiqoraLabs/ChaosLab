@@ -14,6 +14,8 @@ that form the current CLI. Update it in the same change that adds or moves code.
 | `target.go` | Parent command for target management. |
 | `targetAdd.go` | `targetAddCmd` validates and saves a loopback HTTP target. |
 | `targetList.go` | `targetListCmd` lists validated target files in name order. |
+| `targetShow.go` | `targetShowCmd` displays a validated target definition without contacting the service. |
+| `targetShow_test.go` | Verifies target details are displayed and unknown targets return an error. |
 | `experiment.go` | Parent command for experiment definitions and lifecycle. |
 | `experimentCreate.go` | `experimentCreateCmd` writes a new bounded YAML definition. |
 | `experimentList.go` | `experimentListCmd` lists definitions after validating them and their target references. |
