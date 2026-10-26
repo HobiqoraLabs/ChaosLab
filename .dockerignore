@@ -1,0 +1,13 @@
+.git
+.agents
+.aws
+.codex
+.chaos
+.chaos-workspace
+.dockerignore
+.env
+chaos
+Dockerfile
+compose.yaml
+**/.DS_Store
+**/*_test.go

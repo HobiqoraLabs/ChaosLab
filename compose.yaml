@@ -1,0 +1,10 @@
+services:
+  chaos:
+    build:
+      context: .
+    image: chaoslab:local
+    init: true
+    user: "${CHAOS_UID:-1000}:${CHAOS_GID:-1000}"
+    working_dir: /workspace
+    volumes:
+      - "${CHAOS_PROJECT_DIR:-./.chaos-workspace}:/workspace"

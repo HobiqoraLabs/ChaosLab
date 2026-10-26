@@ -7,7 +7,12 @@ that form the current CLI. Update it in the same change that adds or moves code.
 
 | File | Responsibility |
 | --- | --- |
-| `root.go` | Creates the Cobra root command, defines `--project`, suppresses duplicate usage on errors, and exits nonzero on command errors. |
+| `root.go` | Creates the Cobra root command, defines `--project`, opens the guided menu for interactive no-argument use, and exits nonzero on command errors. |
+| `ui.go` | Provides the terminal menu shell, entry behavior, terminal detection, shared prompts, and project status header. |
+| `uiProject.go` | Guides project selection, project detail viewing, and safe initialization. |
+| `uiTarget.go` | Provides guided target listing and registration. |
+| `uiExperiment.go` | Provides guided experiment creation, listing, validation, and read-only plan previews. |
+| `uiHelp.go` | Explains the menu, local target limits, and current execution status. |
 | `projectContext.go` | `currentProject` resolves the explicit project flag or searches from the working directory. |
 | `init.go` | `initCmd` creates `.chaos/config.yaml` without replacing an existing config. |
 | `projectShow.go` | `projectShowCmd` prints the resolved project name, root, and config path. |
@@ -41,7 +46,16 @@ that form the current CLI. Update it in the same change that adds or moves code.
 
 - `ARCHITECTURE.md` describes package boundaries and dependency direction.
 - `CONFIGURATION.md` documents the project, target, and experiment YAML formats.
+- `DOCKER.md` describes building and running the CLI with a mounted project directory.
 - `CODEMAP.md` (this file) maps source files and key functions to their roles.
+
+## Container files
+
+| File | Responsibility |
+| --- | --- |
+| `Dockerfile` | Builds the Go CLI in a multi-stage image and runs it as a non-root user. |
+| `compose.yaml` | Builds/runs the CLI and mounts a host project directory at `/workspace`. |
+| `.dockerignore` | Keeps local Git metadata, project definitions, binaries, and tests out of the image build context. |
 
 ## Modularity rule
 

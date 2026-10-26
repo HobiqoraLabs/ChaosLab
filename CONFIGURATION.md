@@ -3,6 +3,14 @@
 Chaos Lab stores configuration inside each project. These files are local and
 can be committed to the project repository when they contain no secrets.
 
+## Guided terminal menu
+
+Run `chaos` in an interactive terminal, or run `chaos ui`, to open the numbered
+menu. It guides project setup, target registration, experiment creation,
+validation, and read-only plan previews. Existing subcommands remain available
+for direct use and scripted workflows. The menu clearly labels fault execution
+as unavailable until the execution engine is implemented.
+
 ## Project marker
 
 `chaos init` creates `.chaos/config.yaml`:

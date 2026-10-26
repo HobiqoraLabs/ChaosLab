@@ -21,7 +21,7 @@ process, port, container, or directory name.
 
 ## Package responsibilities
 
-- `cmd`: Cobra command tree, flags, argument validation, and user-facing output.
+- `cmd`: Cobra command tree, flags, argument validation, user-facing output, and the optional guided terminal menu. The menu uses the same project, definition, and safety packages as command mode.
 - `internal/project`: project initialization, config parsing, and context lookup.
 - `internal/definition`: target and experiment YAML models, validation, and file IO.
 - `internal/safety`: builds read-only previews from validated project definitions; future preflight checks and stop behavior live here.
