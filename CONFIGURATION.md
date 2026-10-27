@@ -86,8 +86,9 @@ does not check service reachability and makes no network requests.
 loopback-only proxy for the configured endpoint. Send GET or HEAD requests to
 the printed proxy URL to exercise the fault. The target's normal traffic is not
 redirected, and other HTTP methods are rejected. Runs stop at the definition's
-duration limit, on Ctrl+C, or with `chaos experiment stop` from another
-terminal. Use `--yes` only when explicitly confirming a run from a script.
+duration limit, on Ctrl+C or SIGTERM, or with `chaos experiment stop` from
+another terminal. Use `--yes` only when explicitly confirming a run from a
+script.
 
 Example workflow:
 

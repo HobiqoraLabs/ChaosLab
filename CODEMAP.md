@@ -13,7 +13,7 @@ that form the current CLI. Update it in the same change that adds or moves code.
 | `ui.go` | Provides the terminal menu shell, entry behavior, terminal detection, shared prompts, and project status header. |
 | `uiProject.go` | Guides project selection, project detail viewing, and safe initialization. |
 | `uiTarget.go` | Provides guided target listing and registration. |
-| `uiExperiment.go` | Provides guided experiment creation, listing, validation, read-only previews, confirmed runs, and stop requests. |
+| `uiExperiment.go` | Provides guided experiment creation, listing, validation, read-only previews, confirmed runs with Ctrl+C/SIGTERM cleanup, and stop requests. |
 | `uiHelp.go` | Explains the menu, local target limits, and current execution status. |
 | `projectContext.go` | `currentProject` resolves the explicit project flag or searches from the working directory. |
 | `init.go` | `initCmd` creates `.chaos/config.yaml` without replacing an existing config. |
@@ -28,7 +28,7 @@ that form the current CLI. Update it in the same change that adds or moves code.
 | `experimentList.go` | `experimentListCmd` lists definitions after validating them and their target references. |
 | `experimentValidate.go` | `experimentValidateCmd` validates one definition and its target reference without executing it. |
 | `experimentPlan.go` | `experimentPlanCmd` displays validated scope, limits, and checks that were not performed, without contacting the target. |
-| `experimentRun.go` | Confirms and starts a bounded project-local proxy run; non-interactive runs require `--yes`. |
+| `experimentRun.go` | Confirms and starts a bounded project-local proxy run, cleans up on Ctrl+C/SIGTERM, and requires `--yes` for non-interactive runs. |
 | `experimentStop.go` | Sends an authenticated stop request to the active run for the resolved project. |
 | `cli_e2e_test.go` | Runs real Cobra commands in child processes and verifies project/target/experiment workflows, logs, run confirmation, proxy behavior, stop, and guided project initialization. All fixtures use temporary folders and IPv4 loopback servers. |
 

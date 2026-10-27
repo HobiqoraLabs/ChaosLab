@@ -12,7 +12,9 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
+	"syscall"
 	"testing"
 	"time"
 
@@ -236,6 +238,53 @@ func TestCLIExperimentRunEndToEnd(t *testing.T) {
 		t.Fatal(err)
 	}
 	requireContains(t, string(ignore), "/logs/", "/state/")
+}
+
+func TestCLIExperimentRunCleansUpOnSIGTERM(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("Windows does not deliver SIGTERM to child processes")
+	}
+	projectDir := t.TempDir()
+	targetServer := newLoopbackHTTPServer(t, http.NotFoundHandler())
+	requireCLIOutput(t, runCLI(t, "--project", projectDir, "init"), "Initialized Chaos Lab project")
+	requireCLIOutput(t, runCLI(t, "--project", projectDir, "target", "add", "local-api", "--url", targetServer.URL+"/health"), "Added target")
+	requireCLIOutput(t, runCLI(t, "--project", projectDir, "experiment", "create", "shutdown", "--target", "local-api", "--duration", "30s", "--fault", "latency", "--delay", "1ms"), "Created experiment")
+
+	running := startCLI(t, "--project", projectDir, "experiment", "run", "shutdown", "--yes")
+	proxyLine := running.readUntilPrefix(t, "Proxy URL: ")
+	proxyURL := strings.TrimSpace(strings.TrimPrefix(proxyLine, "Proxy URL: "))
+	if err := running.command.Process.Signal(syscall.SIGTERM); err != nil {
+		t.Fatalf("send SIGTERM to running CLI: %v", err)
+	}
+	output, stderr, err := running.finish(t)
+	if err != nil {
+		t.Fatalf("CLI exit after SIGTERM: %v\nstdout:\n%s\nstderr:\n%s", err, output, stderr)
+	}
+	requireContains(t, output, "Run finished: interrupted or canceled")
+	if _, err := os.Stat(filepath.Join(projectDir, ".chaos", "state", "active-run.json")); !os.IsNotExist(err) {
+		t.Errorf("SIGTERM left active run state behind; stat error = %v", err)
+	}
+	entries, err := os.ReadDir(filepath.Join(projectDir, ".chaos", "logs"))
+	if err != nil || len(entries) != 1 {
+		t.Fatalf("run logs after SIGTERM = %v, %v; want one completed log", entries, err)
+	}
+	logData, err := os.ReadFile(filepath.Join(projectDir, ".chaos", "logs", entries[0].Name()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	requireContains(t, string(logData), `reason="interrupted or canceled"`, "experiment run finished")
+	parsedProxyURL, err := url.Parse(proxyURL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if parsedProxyURL.Scheme != "http" || !strings.HasPrefix(parsedProxyURL.Host, "127.0.0.1:") {
+		t.Fatalf("running CLI printed unexpected proxy URL %q", proxyURL)
+	}
+	connection, err := net.DialTimeout("tcp4", parsedProxyURL.Host, 100*time.Millisecond)
+	if err == nil {
+		_ = connection.Close()
+		t.Error("proxy listener remained open after SIGTERM cleanup")
+	}
 }
 
 func TestGuidedMenuCanInitializeSelectedFolder(t *testing.T) {

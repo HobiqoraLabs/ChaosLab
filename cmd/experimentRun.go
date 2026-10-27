@@ -11,6 +11,7 @@ import (
 	"os"
 	"os/signal"
 	"strings"
+	"syscall"
 
 	"github.com/amansinghnishad/ChaosLab/internal/definition"
 	"github.com/amansinghnishad/ChaosLab/internal/engine"
@@ -49,7 +50,7 @@ the experiment duration and create a project-local log file.`,
 			return err
 		}
 
-		runContext, stopSignal := signal.NotifyContext(context.Background(), os.Interrupt)
+		runContext, stopSignal := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 		defer stopSignal()
 		run, err := engine.Start(runContext, projectCtx, plan.Experiment, plan.Target)
 		if err != nil {

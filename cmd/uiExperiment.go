@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/signal"
 	"strconv"
+	"syscall"
 
 	"github.com/amansinghnishad/ChaosLab/internal/definition"
 	"github.com/amansinghnishad/ChaosLab/internal/engine"
@@ -214,7 +215,7 @@ func (ui *terminalUI) runExperiment(ctx project.Context) {
 		return
 	}
 
-	runContext, stopSignal := signal.NotifyContext(context.Background(), os.Interrupt)
+	runContext, stopSignal := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stopSignal()
 	run, err := engine.Start(runContext, ctx, plan.Experiment, plan.Target)
 	if err != nil {
