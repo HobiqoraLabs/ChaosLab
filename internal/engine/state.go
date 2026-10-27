@@ -17,6 +17,8 @@ import (
 )
 
 const activeRunRelativePath = ".chaos/state/active-run.json"
+const activeRunLockRelativePath = ".chaos/state/active-run.lock"
+const activeRunStateVersion = 2
 
 type activeRunState struct {
 	Version    int       `json:"version"`
@@ -29,32 +31,60 @@ type activeRunState struct {
 	StartedAt  time.Time `json:"started_at"`
 }
 
+// StopResult reports whether Stop sent a request or recovered state left by an exited run.
+type StopResult struct {
+	LogPath           string
+	StaleStateRemoved bool
+}
+
 // Stop requests shutdown of the active run recorded for this project.
-func Stop(projectCtx project.Context) (string, error) {
+func Stop(projectCtx project.Context) (StopResult, error) {
 	activePath := filepath.Join(projectCtx.Root, filepath.FromSlash(activeRunRelativePath))
+	if _, err := os.Stat(activePath); err != nil {
+		if errors.Is(err, os.ErrNotExist) {
+			return StopResult{}, fmt.Errorf("no active Chaos Lab run in project %q", projectCtx.Config.Name)
+		}
+		return StopResult{}, fmt.Errorf("inspect active run state: %w", err)
+	}
+	stateLock, locked, err := acquireRunStateLock(filepath.Join(projectCtx.Root, filepath.FromSlash(activeRunLockRelativePath)))
+	if err != nil {
+		return StopResult{}, fmt.Errorf("check active run lock: %w", err)
+	}
+	if locked {
+		defer stateLock.Close()
+	}
 	data, err := os.ReadFile(activePath)
 	if err != nil {
 		if errors.Is(err, os.ErrNotExist) {
-			return "", fmt.Errorf("no active Chaos Lab run in project %q", projectCtx.Config.Name)
+			return StopResult{}, fmt.Errorf("no active Chaos Lab run in project %q", projectCtx.Config.Name)
 		}
-		return "", fmt.Errorf("read active run state: %w", err)
+		return StopResult{}, fmt.Errorf("read active run state: %w", err)
 	}
 	var state activeRunState
 	if err := json.Unmarshal(data, &state); err != nil {
-		return "", fmt.Errorf("parse active run state %s: %w", activePath, err)
+		return StopResult{}, fmt.Errorf("parse active run state %s: %w", activePath, err)
 	}
-	if state.Version != 1 || state.Token == "" {
-		return "", fmt.Errorf("active run state %s has an unsupported or incomplete format", activePath)
+	if (state.Version != 1 && state.Version != activeRunStateVersion) || state.Token == "" {
+		return StopResult{}, fmt.Errorf("active run state %s has an unsupported or incomplete format", activePath)
+	}
+	if locked && state.Version == activeRunStateVersion {
+		if err := removeStaleActiveState(activePath, state); err != nil {
+			return StopResult{}, err
+		}
+		if err := stateLock.Close(); err != nil {
+			return StopResult{LogPath: state.LogPath, StaleStateRemoved: true}, fmt.Errorf("release stale run lock: %w", err)
+		}
+		return StopResult{LogPath: state.LogPath, StaleStateRemoved: true}, nil
 	}
 	controlURL, err := url.Parse(state.ControlURL)
 	if err != nil || controlURL.Scheme != "http" || controlURL.User != nil ||
 		!isLoopbackHost(controlURL.Hostname()) || controlURL.Path != "/stop" ||
 		controlURL.RawQuery != "" || controlURL.ForceQuery || controlURL.Fragment != "" || controlURL.RawFragment != "" {
-		return "", fmt.Errorf("active run state %s contains an invalid local control address", activePath)
+		return StopResult{}, fmt.Errorf("active run state %s contains an invalid local control address", activePath)
 	}
 	request, err := http.NewRequest(http.MethodPost, controlURL.String(), nil)
 	if err != nil {
-		return "", fmt.Errorf("prepare stop request: %w", err)
+		return StopResult{}, fmt.Errorf("prepare stop request: %w", err)
 	}
 	request.Header.Set("Authorization", "Bearer "+state.Token)
 	client := &http.Client{
@@ -65,16 +95,37 @@ func Stop(projectCtx project.Context) (string, error) {
 	}
 	response, err := client.Do(request)
 	if err != nil {
-		return "", fmt.Errorf("could not contact the active run; if its process is already stopped, remove stale state %s; inspect run log %s: %w", activePath, state.LogPath, err)
+		if state.Version == 1 {
+			return StopResult{}, fmt.Errorf("could not contact this older run; its state cannot be safely verified automatically; inspect run log %s and remove stale state %s only after confirming its process has stopped: %w", state.LogPath, activePath, err)
+		}
+		return StopResult{}, fmt.Errorf("could not contact the active run; its state was preserved; inspect run log %s: %w", state.LogPath, err)
 	}
 	defer response.Body.Close()
 	if _, err := io.Copy(io.Discard, io.LimitReader(response.Body, 4096)); err != nil {
-		return "", fmt.Errorf("read stop response: %w", err)
+		return StopResult{}, fmt.Errorf("read stop response: %w", err)
 	}
 	if response.StatusCode != http.StatusAccepted {
-		return "", fmt.Errorf("active run rejected the stop request with HTTP %s", response.Status)
+		return StopResult{}, fmt.Errorf("active run rejected the stop request with HTTP %s", response.Status)
 	}
-	return state.LogPath, nil
+	return StopResult{LogPath: state.LogPath}, nil
+}
+
+func removeStaleActiveState(path string, expected activeRunState) error {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return fmt.Errorf("read stale active run state: %w", err)
+	}
+	var current activeRunState
+	if err := json.Unmarshal(data, &current); err != nil {
+		return fmt.Errorf("parse stale active run state: %w", err)
+	}
+	if current.Version != expected.Version || current.Token != expected.Token {
+		return fmt.Errorf("active run state changed while stale state was being recovered; left %s untouched", path)
+	}
+	if err := os.Remove(path); err != nil && !errors.Is(err, os.ErrNotExist) {
+		return fmt.Errorf("remove stale active run state: %w", err)
+	}
+	return nil
 }
 
 func (r *Run) removeActiveState() error {

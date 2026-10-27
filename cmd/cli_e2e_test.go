@@ -287,6 +287,37 @@ func TestCLIExperimentRunCleansUpOnSIGTERM(t *testing.T) {
 	}
 }
 
+func TestCLIExperimentStopRecoversAfterProcessCrash(t *testing.T) {
+	projectDir := t.TempDir()
+	targetServer := newLoopbackHTTPServer(t, http.NotFoundHandler())
+	requireCLIOutput(t, runCLI(t, "--project", projectDir, "init"), "Initialized Chaos Lab project")
+	requireCLIOutput(t, runCLI(t, "--project", projectDir, "target", "add", "local-api", "--url", targetServer.URL+"/health"), "Added target")
+	requireCLIOutput(t, runCLI(t, "--project", projectDir, "experiment", "create", "crash-recovery", "--target", "local-api", "--duration", "30s", "--fault", "latency", "--delay", "1ms"), "Created experiment")
+
+	running := startCLI(t, "--project", projectDir, "experiment", "run", "crash-recovery", "--yes")
+	running.readUntilPrefix(t, "Proxy URL: ")
+	if err := running.command.Process.Kill(); err != nil {
+		t.Fatalf("terminate running CLI process: %v", err)
+	}
+	if _, stderr, err := running.finish(t); err == nil {
+		t.Fatalf("CLI unexpectedly exited successfully after forced termination; stderr:\n%s", stderr)
+	}
+	statePath := filepath.Join(projectDir, ".chaos", "state", "active-run.json")
+	if _, err := os.Stat(statePath); err != nil {
+		t.Fatalf("forced termination did not leave the expected stale-state fixture: %v", err)
+	}
+
+	result := runCLI(t, "--project", projectDir, "experiment", "stop")
+	requireCLIOutput(t, result, "Removed stale state for an exited experiment", ".chaos", "logs")
+	if _, err := os.Stat(statePath); !os.IsNotExist(err) {
+		t.Errorf("stale active-run state remains after recovery: %v", err)
+	}
+	logEntries, err := os.ReadDir(filepath.Join(projectDir, ".chaos", "logs"))
+	if err != nil || len(logEntries) != 1 {
+		t.Errorf("run logs after crash recovery = %v, %v; want the original run log retained", logEntries, err)
+	}
+}
+
 func TestGuidedMenuCanInitializeSelectedFolder(t *testing.T) {
 	projectDir := t.TempDir()
 	previousProjectPath := projectPath

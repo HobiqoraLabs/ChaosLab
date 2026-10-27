@@ -19,11 +19,15 @@ var experimentStopCmd = &cobra.Command{
 		if err != nil {
 			return err
 		}
-		logPath, err := engine.Stop(projectCtx)
+		result, err := engine.Stop(projectCtx)
 		if err != nil {
 			return err
 		}
-		_, err = fmt.Fprintf(cmd.OutOrStdout(), "Stop request sent to the active experiment.\nRun log: %s\n", logPath)
+		if result.StaleStateRemoved {
+			_, err = fmt.Fprintf(cmd.OutOrStdout(), "Removed stale state for an exited experiment.\nRun log: %s\n", result.LogPath)
+			return err
+		}
+		_, err = fmt.Fprintf(cmd.OutOrStdout(), "Stop request sent to the active experiment.\nRun log: %s\n", result.LogPath)
 		return err
 	},
 }

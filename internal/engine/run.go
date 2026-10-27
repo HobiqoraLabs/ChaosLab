@@ -41,6 +41,7 @@ type Run struct {
 	logPath    string
 	activePath string
 	state      activeRunState
+	stateLock  *runStateLock
 
 	proxyServer    *http.Server
 	controlServer  *http.Server
@@ -104,6 +105,26 @@ func Start(ctx context.Context, projectCtx project.Context, plannedExperiment de
 	if err := os.MkdirAll(filepath.Join(projectCtx.Root, ".chaos", "state"), 0o700); err != nil {
 		return nil, fmt.Errorf("create run state directory: %w", err)
 	}
+	stateLockPath := filepath.Join(projectCtx.Root, filepath.FromSlash(activeRunLockRelativePath))
+	stateLock, locked, err := acquireRunStateLock(stateLockPath)
+	if err != nil {
+		return nil, err
+	}
+	if !locked {
+		return nil, fmt.Errorf("another run is active in Chaos Lab project %q", projectCtx.Config.Name)
+	}
+	lockTransferred := false
+	defer func() {
+		if !lockTransferred {
+			_ = stateLock.Close()
+		}
+	}()
+	activePath := filepath.Join(projectCtx.Root, filepath.FromSlash(activeRunRelativePath))
+	if _, err := os.Stat(activePath); err == nil {
+		return nil, fmt.Errorf("active run state already exists at %s; run `chaos experiment stop` to stop the run or safely remove stale state", activePath)
+	} else if !errors.Is(err, os.ErrNotExist) {
+		return nil, fmt.Errorf("inspect active run state: %w", err)
+	}
 	startedAt := time.Now().UTC()
 	logPath := filepath.Join(projectCtx.Root, ".chaos", "logs", startedAt.Format("20060102T150405.000000000Z")+"-"+experiment.Name+".log")
 	logFile, err := os.OpenFile(logPath, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
@@ -138,9 +159,8 @@ func Start(ctx context.Context, projectCtx project.Context, plannedExperiment de
 	proxyToken := hex.EncodeToString(tokenBytes[32:])
 	proxyURL := "http://" + proxyListener.Addr().String() + "/" + proxyToken
 	controlURL := "http://" + controlListener.Addr().String() + "/stop"
-	activePath := filepath.Join(projectCtx.Root, filepath.FromSlash(activeRunRelativePath))
 	state := activeRunState{
-		Version:    1,
+		Version:    activeRunStateVersion,
 		Experiment: experiment.Name,
 		ProxyURL:   proxyURL,
 		ProxyToken: proxyToken,
@@ -166,6 +186,7 @@ func Start(ctx context.Context, projectCtx project.Context, plannedExperiment de
 		logPath:        logPath,
 		activePath:     activePath,
 		state:          state,
+		stateLock:      stateLock,
 		proxyListener:  proxyListener,
 		controlListen:  controlListener,
 		requestsCtx:    requestsCtx,
@@ -176,6 +197,7 @@ func Start(ctx context.Context, projectCtx project.Context, plannedExperiment de
 		logFile:        logFile,
 		logger:         logger,
 	}
+	lockTransferred = true
 	run.proxyServer = run.newProxyServer(targetURL, addresses)
 	run.controlServer = run.newControlServer()
 	run.serve("fault proxy", run.proxyServer, proxyListener)
@@ -269,8 +291,9 @@ func (r *Run) Wait(ctx context.Context) (Result, error) {
 		"rejected", result.Rejected,
 	)
 	logErr := errors.Join(r.logFile.Sync(), r.logFile.Close())
+	lockErr := r.stateLock.Close()
 	if serveErr != nil {
-		return result, errors.Join(fmt.Errorf("experiment listener failed: %w", serveErr), proxyErr, controlErr, stateErr, logErr)
+		return result, errors.Join(fmt.Errorf("experiment listener failed: %w", serveErr), proxyErr, controlErr, stateErr, logErr, lockErr)
 	}
-	return result, errors.Join(proxyErr, controlErr, stateErr, logErr)
+	return result, errors.Join(proxyErr, controlErr, stateErr, logErr, lockErr)
 }

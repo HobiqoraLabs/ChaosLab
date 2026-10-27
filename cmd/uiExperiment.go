@@ -234,11 +234,13 @@ func (ui *terminalUI) runExperiment(ctx project.Context) {
 
 func (ui *terminalUI) stopExperiment(ctx project.Context) {
 	ui.showHeader("Stop an experiment")
-	logPath, err := engine.Stop(ctx)
+	result, err := engine.Stop(ctx)
 	if err != nil {
 		ui.reportError("stop experiment", "Could not stop an active experiment", err)
+	} else if result.StaleStateRemoved {
+		fmt.Fprintf(ui.output, "Removed stale state for an exited experiment.\nRun log: %s\n", result.LogPath)
 	} else {
-		fmt.Fprintf(ui.output, "Stop request sent to the active experiment.\nRun log: %s\n", logPath)
+		fmt.Fprintf(ui.output, "Stop request sent to the active experiment.\nRun log: %s\n", result.LogPath)
 	}
 	ui.pause()
 }

@@ -90,6 +90,12 @@ duration limit, on Ctrl+C or SIGTERM, or with `chaos experiment stop` from
 another terminal. Use `--yes` only when explicitly confirming a run from a
 script.
 
+If the process is forcibly terminated, `chaos experiment stop` removes version-2
+run state only after acquiring the operating-system run lock, which confirms no
+Chaos Lab run still owns it. The run log is retained. Older version-1 state is
+preserved because it cannot be verified with this lock; inspect that process
+before removing its state file manually.
+
 Example workflow:
 
 ```sh

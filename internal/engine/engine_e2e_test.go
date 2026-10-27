@@ -122,6 +122,13 @@ func TestProxyScopeMethodsBodyAndLatency(t *testing.T) {
 	if stateInfo.Mode().Perm() != 0o700 {
 		t.Errorf("state directory permissions = %o; want 700", stateInfo.Mode().Perm())
 	}
+	lockInfo, err := os.Stat(filepath.Join(ctx.Root, filepath.FromSlash(activeRunLockRelativePath)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if lockInfo.Mode().Perm() != 0o600 {
+		t.Errorf("run lock permissions = %o; want 600", lockInfo.Mode().Perm())
+	}
 	ignore, err := os.ReadFile(filepath.Join(ctx.Root, ".chaos", ".gitignore"))
 	if err != nil {
 		t.Fatal(err)
@@ -383,6 +390,125 @@ func TestStopRejectsMissingMalformedIncompleteAndRemoteState(t *testing.T) {
 				t.Fatalf("Stop() error = %v; want text %q", err, test.want)
 			}
 		})
+	}
+}
+
+func TestStopRemovesStaleRunStateOnlyWhenRunLockIsFree(t *testing.T) {
+	t.Run("stale run", func(t *testing.T) {
+		var controlRequests atomic.Int32
+		server := newEngineTestServer(t, http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+			controlRequests.Add(1)
+			writer.WriteHeader(http.StatusAccepted)
+		}))
+		root := t.TempDir()
+		if _, err := project.Init(root); err != nil {
+			t.Fatal(err)
+		}
+		ctx, err := project.Resolve(root, "")
+		if err != nil {
+			t.Fatal(err)
+		}
+		statePath := filepath.Join(root, filepath.FromSlash(activeRunRelativePath))
+		if err := os.MkdirAll(filepath.Dir(statePath), 0o700); err != nil {
+			t.Fatal(err)
+		}
+		state := activeRunState{
+			Version:    activeRunStateVersion,
+			Experiment: "abandoned",
+			Token:      "stale-token",
+			ControlURL: server.URL + "/stop",
+			LogPath:    filepath.Join(root, ".chaos", "logs", "abandoned.log"),
+			StartedAt:  time.Now().Add(-time.Minute),
+		}
+		if err := os.WriteFile(statePath, mustJSON(state), 0o600); err != nil {
+			t.Fatal(err)
+		}
+
+		result, err := Stop(ctx)
+		if err != nil {
+			t.Fatalf("Stop() stale state error = %v", err)
+		}
+		if !result.StaleStateRemoved || result.LogPath != state.LogPath {
+			t.Errorf("Stop() result = %+v; want stale state removed with original log path", result)
+		}
+		if got := controlRequests.Load(); got != 0 {
+			t.Errorf("Stop() contacted stale control address %d times; want no request", got)
+		}
+		if _, err := os.Stat(statePath); !errors.Is(err, os.ErrNotExist) {
+			t.Errorf("stale state remains after recovery: %v", err)
+		}
+	})
+
+	t.Run("active run", func(t *testing.T) {
+		var controlRequests atomic.Int32
+		server := newEngineTestServer(t, http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+			controlRequests.Add(1)
+			if request.Header.Get("Authorization") != "Bearer active-token" {
+				http.Error(writer, "unauthorized", http.StatusUnauthorized)
+				return
+			}
+			writer.WriteHeader(http.StatusAccepted)
+		}))
+		root := t.TempDir()
+		if _, err := project.Init(root); err != nil {
+			t.Fatal(err)
+		}
+		ctx, err := project.Resolve(root, "")
+		if err != nil {
+			t.Fatal(err)
+		}
+		statePath := filepath.Join(root, filepath.FromSlash(activeRunRelativePath))
+		if err := os.MkdirAll(filepath.Dir(statePath), 0o700); err != nil {
+			t.Fatal(err)
+		}
+		state := activeRunState{Version: activeRunStateVersion, Token: "active-token", ControlURL: server.URL + "/stop"}
+		if err := os.WriteFile(statePath, mustJSON(state), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		lock, locked, err := acquireRunStateLock(filepath.Join(root, filepath.FromSlash(activeRunLockRelativePath)))
+		if err != nil || !locked {
+			t.Fatalf("acquire active run lock = %v, %v", locked, err)
+		}
+		defer lock.Close()
+
+		result, err := Stop(ctx)
+		if err != nil {
+			t.Fatalf("Stop() active state error = %v", err)
+		}
+		if result.StaleStateRemoved || result.LogPath != state.LogPath {
+			t.Errorf("Stop() result = %+v; want active stop request", result)
+		}
+		if got := controlRequests.Load(); got != 1 {
+			t.Errorf("active stop control requests = %d; want 1", got)
+		}
+		if _, err := os.Stat(statePath); err != nil {
+			t.Errorf("active state was removed while its lock was held: %v", err)
+		}
+	})
+}
+
+func TestStopPreservesUnverifiableLegacyRunState(t *testing.T) {
+	root := t.TempDir()
+	if _, err := project.Init(root); err != nil {
+		t.Fatal(err)
+	}
+	ctx, err := project.Resolve(root, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	statePath := filepath.Join(root, filepath.FromSlash(activeRunRelativePath))
+	if err := os.MkdirAll(filepath.Dir(statePath), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	state := activeRunState{Version: 1, Token: "legacy-token", ControlURL: "http://127.0.0.1:1/stop", LogPath: "legacy.log"}
+	if err := os.WriteFile(statePath, mustJSON(state), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Stop(ctx); err == nil || !strings.Contains(err.Error(), "cannot be safely verified automatically") {
+		t.Fatalf("Stop() on unreachable version-1 state error = %v; want manual-verification guidance", err)
+	}
+	if _, err := os.Stat(statePath); err != nil {
+		t.Errorf("unverifiable legacy state was removed: %v", err)
 	}
 }
 
