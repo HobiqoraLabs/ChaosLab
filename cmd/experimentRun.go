@@ -27,7 +27,8 @@ var experimentRunCmd = &cobra.Command{
 	Long: `Starts a loopback-only proxy for the experiment's registered endpoint.
 Only GET and HEAD requests deliberately sent through the printed proxy URL are
 affected. The target's normal traffic is not redirected. Runs are bounded by
-the experiment duration and create a project-local log file.`,
+the experiment duration, a total request budget, and a rolling request-rate
+limit. Reaching either request limit automatically stops the run.`,
 	Args: cobra.ExactArgs(1),
 	RunE: func(cmd *cobra.Command, args []string) error {
 		projectCtx, err := currentProject()
@@ -38,7 +39,7 @@ the experiment duration and create a project-local log file.`,
 		if err != nil {
 			return err
 		}
-		if _, err := fmt.Fprintf(cmd.OutOrStdout(), "Experiment: %s\nTarget endpoint: %s\nFault: %s\nDuration: %s\n\nChaos Lab will start a loopback-only proxy. Only GET and HEAD requests sent through that proxy are affected.\n", plan.Experiment.Name, plan.Target.URL, describeFault(plan.Experiment.Fault), plan.Duration); err != nil {
+		if _, err := fmt.Fprintf(cmd.OutOrStdout(), "Experiment: %s\nTarget endpoint: %s\nFault: %s\nDuration: %s\nRequest limits: %d total, %d in any rolling second, %d concurrent\n\nChaos Lab will start a loopback-only proxy. Only GET and HEAD requests sent through that proxy are affected.\n", plan.Experiment.Name, plan.Target.URL, describeFault(plan.Experiment.Fault), plan.Duration, plan.MaxRequests, plan.MaxRequestsPerSecond, plan.MaxConcurrentRequests); err != nil {
 			return err
 		}
 		confirmed, err := confirmRun(cmd)

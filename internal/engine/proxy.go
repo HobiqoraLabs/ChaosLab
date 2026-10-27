@@ -14,9 +14,11 @@ import (
 	"net/url"
 	"strings"
 	"time"
+
+	"github.com/amansinghnishad/ChaosLab/internal/definition"
 )
 
-const maxConcurrentRequests = 32
+const maxConcurrentRequests = definition.MaxConcurrentRequests
 
 func (r *Run) newProxyServer(targetURL *url.URL, addresses []net.IPAddr) *http.Server {
 	proxy := &httputil.ReverseProxy{
@@ -79,7 +81,18 @@ func (r *Run) faultHandler(proxy *httputil.ReverseProxy) http.Handler {
 			http.Error(writer, "the initial Chaos Lab proxy does not forward request bodies", http.StatusBadRequest)
 			return
 		}
-		r.requests.Add(1)
+		admitted, reachedTotalLimit := r.admitRequest(writer)
+		if !admitted {
+			return
+		}
+		if reachedTotalLimit {
+			defer func() {
+				select {
+				case r.stopRequests <- "total request safety limit reached":
+				default:
+				}
+			}()
+		}
 		select {
 		case r.requestSlots <- struct{}{}:
 			defer func() { <-r.requestSlots }()
@@ -109,6 +122,51 @@ func (r *Run) faultHandler(proxy *httputil.ReverseProxy) http.Handler {
 		}
 		proxy.ServeHTTP(writer, request)
 	})
+}
+
+func (r *Run) admitRequest(writer http.ResponseWriter) (bool, bool) {
+	now := time.Now()
+	cutoff := now.Add(-time.Second)
+	r.requestLimitMu.Lock()
+	firstCurrent := 0
+	for firstCurrent < len(r.requestTimes) && !r.requestTimes[firstCurrent].After(cutoff) {
+		firstCurrent++
+	}
+	if firstCurrent > 0 {
+		copy(r.requestTimes, r.requestTimes[firstCurrent:])
+		r.requestTimes = r.requestTimes[:len(r.requestTimes)-firstCurrent]
+	}
+
+	limitName := ""
+	stopReason := ""
+	statusCode := http.StatusServiceUnavailable
+	message := "Chaos Lab stopped this run after its total request safety limit was reached"
+	if r.requests.Load() >= uint64(r.maxRequests) {
+		limitName = "total-request-limit"
+		stopReason = "total request safety limit reached"
+	} else if len(r.requestTimes) >= r.maxRequestsPerSecond {
+		limitName = "request-rate-limit"
+		stopReason = "request rate safety limit reached"
+		statusCode = http.StatusTooManyRequests
+		message = "Chaos Lab stopped this run after its request-rate safety limit was reached"
+	} else {
+		r.requestTimes = append(r.requestTimes, now)
+		reachedTotalLimit := r.requests.Add(1) == uint64(r.maxRequests)
+		r.requestLimitMu.Unlock()
+		return true, reachedTotalLimit
+	}
+	r.requestLimitMu.Unlock()
+
+	if r.rejected.Add(1) <= 5 {
+		r.logger.Warn("request rejected by run safety limit", "limit", limitName)
+	}
+	writer.Header().Set("X-ChaosLab-Rejected", limitName)
+	http.Error(writer, message, statusCode)
+	select {
+	case r.stopRequests <- stopReason:
+	default:
+	}
+	return false, false
 }
 
 // logInjectedFault records a bounded sample of injected requests; the final

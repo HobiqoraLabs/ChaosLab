@@ -14,6 +14,7 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+	"sync"
 	"sync/atomic"
 	"time"
 
@@ -54,11 +55,15 @@ type Run struct {
 	logFile        *os.File
 	logger         *slog.Logger
 
-	requests       atomic.Uint64
-	injectedFaults atomic.Uint64
-	upstreamErrors atomic.Uint64
-	rejected       atomic.Uint64
-	requestSlots   chan struct{}
+	requests             atomic.Uint64
+	injectedFaults       atomic.Uint64
+	upstreamErrors       atomic.Uint64
+	rejected             atomic.Uint64
+	requestSlots         chan struct{}
+	requestLimitMu       sync.Mutex
+	requestTimes         []time.Time
+	maxRequests          int
+	maxRequestsPerSecond int
 }
 
 // Start validates the confirmed experiment and target, then starts their
@@ -179,23 +184,25 @@ func Start(ctx context.Context, projectCtx project.Context, plannedExperiment de
 
 	requestsCtx, cancelRequests := context.WithCancel(context.Background())
 	run := &Run{
-		experiment:     experiment,
-		target:         target,
-		duration:       duration,
-		proxyURL:       proxyURL,
-		logPath:        logPath,
-		activePath:     activePath,
-		state:          state,
-		stateLock:      stateLock,
-		proxyListener:  proxyListener,
-		controlListen:  controlListener,
-		requestsCtx:    requestsCtx,
-		cancelRequests: cancelRequests,
-		stopRequests:   make(chan string, 1),
-		serveErrors:    make(chan error, 2),
-		requestSlots:   make(chan struct{}, maxConcurrentRequests),
-		logFile:        logFile,
-		logger:         logger,
+		experiment:           experiment,
+		target:               target,
+		duration:             duration,
+		proxyURL:             proxyURL,
+		logPath:              logPath,
+		activePath:           activePath,
+		state:                state,
+		stateLock:            stateLock,
+		proxyListener:        proxyListener,
+		controlListen:        controlListener,
+		requestsCtx:          requestsCtx,
+		cancelRequests:       cancelRequests,
+		stopRequests:         make(chan string, 1),
+		serveErrors:          make(chan error, 2),
+		requestSlots:         make(chan struct{}, maxConcurrentRequests),
+		maxRequests:          definition.MaxRequestsPerRun,
+		maxRequestsPerSecond: definition.MaxRequestsPerSecond,
+		logFile:              logFile,
+		logger:               logger,
 	}
 	lockTransferred = true
 	run.proxyServer = run.newProxyServer(targetURL, addresses)

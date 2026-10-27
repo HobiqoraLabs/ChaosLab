@@ -96,7 +96,7 @@ func TestCLICommandsEndToEnd(t *testing.T) {
 	result = runCLI(t, "--project", projectDir, "experiment", "validate", "api-latency")
 	requireCLIOutput(t, result, `Experiment "api-latency" is valid`, "did not apply a fault")
 	result = runCLI(t, "--project", projectDir, "experiment", "plan", "api-latency")
-	requireCLIOutput(t, result, "Status: preview only", "no network request or fault action was made")
+	requireCLIOutput(t, result, "Request limits: 1000 total, 20 in any rolling second, 32 concurrent", "Status: preview only", "no network request or fault action was made")
 
 	result = runCLI(t, "--verbose", "--project", projectDir, "project", "show")
 	requireCLIOutput(t, result, "Config:")
@@ -110,6 +110,7 @@ func TestCLICommandsEndToEnd(t *testing.T) {
 	requireCLIFailure(t, result, "--probability can only be used")
 	result = runCLI(t, "--project", projectDir, "experiment", "run", "api-latency")
 	requireCLIFailure(t, result, "requires an interactive confirmation")
+	requireContains(t, result.stdout, "Request limits: 1000 total, 20 in any rolling second, 32 concurrent")
 	result = runCLI(t, "--project", projectDir, "experiment", "stop")
 	requireCLIFailure(t, result, "no active Chaos Lab run")
 	if _, err := os.Stat(filepath.Join(projectDir, ".chaos", "state", "active-run.json")); !os.IsNotExist(err) {

@@ -38,15 +38,15 @@ that form the current CLI. Update it in the same change that adds or moves code.
 | --- | --- |
 | `project/config.go` | `Init` creates the project marker; `Resolve` finds and parses it; `Config` and `Context` carry project identity. |
 | `project/config_test.go` | Verifies initialization, explicit selection, parent lookup, and missing-marker behavior. |
-| `definition/model.go` | `Target`, `Experiment`, and `Fault` YAML shapes; `ValidateTarget` and `ValidateExperiment` enforce supported values and limits. |
+| `definition/model.go` | `Target`, `Experiment`, and `Fault` YAML shapes; `ValidateTarget` and `ValidateExperiment` enforce supported values and limits, including fixed run request budgets. |
 | `definition/files.go` | `SaveTarget`, `LoadTarget`, `ListTargets`, `SaveExperiment`, `ValidateExperimentFile`, and `ListExperiments` manage project-local YAML files. New definition writes use exclusive creation and do not replace existing files. |
 | `definition/definition_test.go` | Verifies target URL scope and port boundaries, experiment duration/fault limits, YAML persistence, and no-overwrite behavior. |
 | `safety/plan.go` | `BuildPlan` assembles a read-only preview from validated project, target, and experiment data. It makes no network calls. |
 | `engine/run.go` | `Start` revalidates the confirmed plan and acquires a project run lock; `Run.Wait` applies bounded timing, summarizes results, and cleans up state and the lock. |
-| `engine/proxy.go` | Provides the GET/HEAD-only loopback proxy, restricted forwarding, injected-fault sampling, and authenticated control listener. |
+| `engine/proxy.go` | Provides the GET/HEAD-only loopback proxy, restricted forwarding, total/rate/concurrency request budgets, injected-fault sampling, and authenticated control listener. |
 | `engine/state.go` | Stores private active-run state, sends authenticated stop requests, safely removes stale version-2 state after acquiring the released run lock, and excludes runtime files from Git. Older version-1 state is never removed automatically. |
 | `engine/state_lock.go` and platform files | Hold an OS-managed exclusive lock for the lifetime of each run so forced process exits release ownership automatically and stale state can be distinguished from an active run. |
-| `engine/engine_e2e_test.go` | Exercises loopback forwarding scope, both fault types, request/body/method rejection, concurrency caps, upstream failures, run expiry, active/stale lock behavior, state validation, authenticated stop, file permissions, and cleanup. |
+| `engine/engine_e2e_test.go` | Exercises loopback forwarding scope, both fault types, total/rate/concurrency request limits, request/body/method rejection, upstream failures, run expiry, active/stale lock behavior, state validation, authenticated stop, file permissions, and cleanup. |
 | `safety/plan_test.go` | Verifies that a valid definition produces a scoped preview and missing definitions are rejected. |
 
 ## Documentation

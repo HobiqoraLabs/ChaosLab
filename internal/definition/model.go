@@ -17,6 +17,12 @@ const (
 	SchemaVersion       = 1
 	MaxExperimentLength = 5 * time.Minute
 	MaxLatencyDelay     = 10 * time.Second
+	// MaxRequestsPerRun caps eligible proxy requests for one experiment.
+	MaxRequestsPerRun = 1000
+	// MaxRequestsPerSecond applies to any rolling one-second window.
+	MaxRequestsPerSecond = 20
+	// MaxConcurrentRequests bounds simultaneous eligible proxy requests.
+	MaxConcurrentRequests = 32
 )
 
 var namePattern = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,62}$`)

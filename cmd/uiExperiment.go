@@ -28,7 +28,7 @@ func (ui *terminalUI) experimentMenu() {
 		fmt.Fprintln(ui.output, "  5  Run an experiment through a local proxy")
 		fmt.Fprintln(ui.output, "  6  Stop the active experiment")
 		fmt.Fprintln(ui.output, "  0  Back")
-		fmt.Fprintln(ui.output, "      Runs require confirmation and affect only GET/HEAD requests sent through the printed loopback proxy.")
+		fmt.Fprintln(ui.output, "      Runs require confirmation, affect only GET/HEAD requests sent through the proxy, and have fixed request limits.")
 		choice, valid := ui.choose("Select an option: ", "1", "2", "3", "4", "5", "6", "0")
 		if !valid || choice == "0" {
 			return
@@ -170,7 +170,7 @@ func (ui *terminalUI) previewExperiment(ctx project.Context) {
 		ui.pause()
 		return
 	}
-	fmt.Fprintf(ui.output, "Experiment: %s\nTarget: %s\nURL: %s\nDuration: %s (maximum %s)\nFault: %s\n", plan.Experiment.Name, plan.Target.Name, plan.Target.URL, plan.Duration, plan.MaxDuration, plan.Experiment.Fault.Type)
+	fmt.Fprintf(ui.output, "Experiment: %s\nTarget: %s\nURL: %s\nDuration: %s (maximum %s)\nRequest limits: %d total, %d in any rolling second, %d concurrent\nFault: %s\n", plan.Experiment.Name, plan.Target.Name, plan.Target.URL, plan.Duration, plan.MaxDuration, plan.MaxRequests, plan.MaxRequestsPerSecond, plan.MaxConcurrentRequests, plan.Experiment.Fault.Type)
 	if plan.Experiment.Fault.Type == "latency" {
 		fmt.Fprintf(ui.output, "Delay: %s\n", plan.Experiment.Fault.Delay)
 	} else {
@@ -208,7 +208,7 @@ func (ui *terminalUI) runExperiment(ctx project.Context) {
 		return
 	}
 	fault := describeFault(plan.Experiment.Fault)
-	fmt.Fprintf(ui.output, "\nReview before starting:\n  Target: %s\n  Fault: %s\n  Maximum duration: %s\n\nOnly GET/HEAD requests sent through a loopback proxy are affected. The target's normal traffic is not redirected.\n", plan.Target.URL, fault, plan.Duration)
+	fmt.Fprintf(ui.output, "\nReview before starting:\n  Target: %s\n  Fault: %s\n  Maximum duration: %s\n  Request limits: %d total, %d in any rolling second, %d concurrent\n\nOnly GET/HEAD requests sent through a loopback proxy are affected. The target's normal traffic is not redirected.\n", plan.Target.URL, fault, plan.Duration, plan.MaxRequests, plan.MaxRequestsPerSecond, plan.MaxConcurrentRequests)
 	if !ui.confirm("Start this experiment? [y/N]: ") {
 		fmt.Fprintln(ui.output, "Canceled. No fault was applied.")
 		ui.pause()

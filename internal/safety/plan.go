@@ -11,14 +11,17 @@ import (
 
 // Plan is a validated, non-executable preview of one experiment and its target.
 type Plan struct {
-	ProjectName string
-	ProjectRoot string
-	Experiment  definition.Experiment
-	Target      definition.Target
-	Duration    time.Duration
-	MaxDuration time.Duration
-	Checks      []string
-	NotChecked  []string
+	ProjectName           string
+	ProjectRoot           string
+	Experiment            definition.Experiment
+	Target                definition.Target
+	Duration              time.Duration
+	MaxDuration           time.Duration
+	MaxRequests           int
+	MaxRequestsPerSecond  int
+	MaxConcurrentRequests int
+	Checks                []string
+	NotChecked            []string
 }
 
 // BuildPlan loads and validates a project-local experiment and target without
@@ -38,17 +41,21 @@ func BuildPlan(ctx project.Context, experimentName string) (Plan, error) {
 	}
 
 	return Plan{
-		ProjectName: ctx.Config.Name,
-		ProjectRoot: ctx.Root,
-		Experiment:  experiment,
-		Target:      target,
-		Duration:    duration,
-		MaxDuration: definition.MaxExperimentLength,
+		ProjectName:           ctx.Config.Name,
+		ProjectRoot:           ctx.Root,
+		Experiment:            experiment,
+		Target:                target,
+		Duration:              duration,
+		MaxDuration:           definition.MaxExperimentLength,
+		MaxRequests:           definition.MaxRequestsPerRun,
+		MaxRequestsPerSecond:  definition.MaxRequestsPerSecond,
+		MaxConcurrentRequests: definition.MaxConcurrentRequests,
 		Checks: []string{
 			"project context was resolved from --project or a .chaos/config.yaml marker",
 			"experiment schema and target reference are valid",
 			"target is a loopback HTTP endpoint",
 			fmt.Sprintf("duration is within the %s maximum", definition.MaxExperimentLength),
+			fmt.Sprintf("at most %d requests per run, %d in any rolling second, and %d concurrent", definition.MaxRequestsPerRun, definition.MaxRequestsPerSecond, definition.MaxConcurrentRequests),
 			"fault parameters are within configured limits",
 		},
 		NotChecked: []string{

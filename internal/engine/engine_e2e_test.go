@@ -193,6 +193,83 @@ func TestUpstreamFailureReturnsBadGatewayAndIsLogged(t *testing.T) {
 	}
 }
 
+func TestRunAutomaticallyStopsAtTotalRequestBudget(t *testing.T) {
+	var targetRequests atomic.Int32
+	server := newEngineTestServer(t, http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+		targetRequests.Add(1)
+		writer.WriteHeader(http.StatusOK)
+	}))
+	ctx, experiment, target := createEngineDefinitions(t, server.URL+"/", definition.Fault{Type: "latency", Delay: "1ms"}, "10s")
+	fixture := startEngineFixture(t, ctx, experiment, target)
+	fixture.run.maxRequests = 2
+	fixture.run.maxRequestsPerSecond = 10
+
+	for requestNumber := 1; requestNumber <= 2; requestNumber++ {
+		response := engineRequest(t, http.MethodGet, fixture.run.ProxyURL(), nil)
+		if response.StatusCode != http.StatusOK {
+			t.Errorf("request %d status = %d; want 200", requestNumber, response.StatusCode)
+		}
+		drainEngineResponse(t, response)
+	}
+	result := fixture.finish(t, false)
+	if result.Reason != "total request safety limit reached" || result.Requests != 2 || result.Rejected != 0 {
+		t.Errorf("total-budget result = %+v", result)
+	}
+	if got := targetRequests.Load(); got != 2 {
+		t.Errorf("target received %d requests after a total budget of 2", got)
+	}
+}
+
+func TestRequestBeyondTotalBudgetIsRejected(t *testing.T) {
+	server := newEngineTestServer(t, http.NotFoundHandler())
+	ctx, experiment, target := createEngineDefinitions(t, server.URL+"/", definition.Fault{Type: "latency", Delay: "1ms"}, "10s")
+	fixture := startEngineFixture(t, ctx, experiment, target)
+	fixture.run.maxRequests = 1
+	fixture.run.requests.Store(1)
+	response := httptest.NewRecorder()
+	if admitted, _ := fixture.run.admitRequest(response); admitted {
+		t.Fatal("admitRequest() accepted a request beyond the total budget")
+	}
+	if response.Code != http.StatusServiceUnavailable || response.Header().Get("X-ChaosLab-Rejected") != "total-request-limit" {
+		t.Errorf("over-budget response = status %d, rejected %q", response.Code, response.Header().Get("X-ChaosLab-Rejected"))
+	}
+	result := fixture.finish(t, false)
+	if result.Reason != "total request safety limit reached" || result.Requests != 1 || result.Rejected != 1 {
+		t.Errorf("over-budget result = %+v", result)
+	}
+}
+
+func TestRunAutomaticallyStopsAtRollingRequestRateLimit(t *testing.T) {
+	var targetRequests atomic.Int32
+	server := newEngineTestServer(t, http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+		targetRequests.Add(1)
+		writer.WriteHeader(http.StatusOK)
+	}))
+	ctx, experiment, target := createEngineDefinitions(t, server.URL+"/", definition.Fault{Type: "latency", Delay: "1ms"}, "10s")
+	fixture := startEngineFixture(t, ctx, experiment, target)
+	fixture.run.maxRequests = 10
+	fixture.run.maxRequestsPerSecond = 2
+
+	for requestNumber := 1; requestNumber <= 3; requestNumber++ {
+		response := engineRequest(t, http.MethodGet, fixture.run.ProxyURL(), nil)
+		if requestNumber <= 2 {
+			if response.StatusCode != http.StatusOK {
+				t.Errorf("request %d status = %d; want 200", requestNumber, response.StatusCode)
+			}
+		} else if response.StatusCode != http.StatusTooManyRequests || response.Header.Get("X-ChaosLab-Rejected") != "request-rate-limit" {
+			t.Errorf("request over rolling rate budget = status %d, rejected %q; want request-rate-limit rejection", response.StatusCode, response.Header.Get("X-ChaosLab-Rejected"))
+		}
+		drainEngineResponse(t, response)
+	}
+	result := fixture.finish(t, false)
+	if result.Reason != "request rate safety limit reached" || result.Requests != 2 || result.Rejected != 1 {
+		t.Errorf("rate-budget result = %+v", result)
+	}
+	if got := targetRequests.Load(); got != 2 {
+		t.Errorf("target received %d requests after a rate budget of 2 per second", got)
+	}
+}
+
 func TestProxyRejectsBeyondConcurrentRequestLimit(t *testing.T) {
 	arrived := make(chan struct{}, maxConcurrentRequests)
 	release := make(chan struct{})
@@ -209,6 +286,7 @@ func TestProxyRejectsBeyondConcurrentRequestLimit(t *testing.T) {
 	t.Cleanup(releaseTarget)
 	ctx, experiment, target := createEngineDefinitions(t, targetServer.URL+"/", definition.Fault{Type: "latency", Delay: "1ms"}, "10s")
 	fixture := startEngineFixture(t, ctx, experiment, target)
+	fixture.run.maxRequestsPerSecond = maxConcurrentRequests + 1
 	transport := &http.Transport{MaxConnsPerHost: maxConcurrentRequests + 2, DisableKeepAlives: true}
 	defer transport.CloseIdleConnections()
 	client := &http.Client{Transport: transport, Timeout: 8 * time.Second}

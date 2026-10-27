@@ -80,8 +80,9 @@ is limited to 5 minutes; latency delay is limited to 10 seconds.
 
 `chaos experiment validate NAME` checks the YAML, limits, and referenced target.
 `chaos experiment plan NAME` shows the selected project, target URL, fault
-parameters, duration, validated scope, and checks that were not performed. It
-does not check service reachability and makes no network requests.
+parameters, duration, request budgets, validated scope, and checks that were
+not performed. It does not check service reachability and makes no network
+requests.
 `chaos experiment run NAME` asks for confirmation, then starts a temporary
 loopback-only proxy for the configured endpoint. Send GET or HEAD requests to
 the printed proxy URL to exercise the fault. The target's normal traffic is not
@@ -107,9 +108,12 @@ chaos experiment stop
 
 The printed URL contains a temporary random path. Copy it exactly. The proxy
 maps every accepted request to the target endpoint saved in the experiment.
-The proxy accepts at most 32 concurrent requests; excess requests receive a
-503 response marked with `X-ChaosLab-Rejected`. Requests with a body or an
-unsupported method are also rejected.
+Each run allows at most 1,000 requests total, 20 requests in any rolling second,
+and 32 concurrent requests. Exceeding the total budget returns HTTP 503;
+exceeding the rate budget returns HTTP 429. Either budget stops the run. The
+concurrency cap also returns HTTP 503 but does not stop the run. Rejections
+carry `X-ChaosLab-Rejected`. Requests with a body or an unsupported method are
+also rejected.
 
 Each run writes a timestamped log under `.chaos/logs/` with its start, stop
 reason, request counts, injected-fault count, and upstream errors. The active

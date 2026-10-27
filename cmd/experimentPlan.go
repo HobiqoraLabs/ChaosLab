@@ -36,7 +36,7 @@ var experimentPlanCmd = &cobra.Command{
 				return err
 			}
 		}
-		if _, err := fmt.Fprintf(out, "Planned duration: %s (maximum %s)\n\nValidated:\n", plan.Duration, plan.MaxDuration); err != nil {
+		if _, err := fmt.Fprintf(out, "Planned duration: %s (maximum %s)\nRequest limits: %d total, %d in any rolling second, %d concurrent\n\nValidated:\n", plan.Duration, plan.MaxDuration, plan.MaxRequests, plan.MaxRequestsPerSecond, plan.MaxConcurrentRequests); err != nil {
 			return err
 		}
 		for _, check := range plan.Checks {
