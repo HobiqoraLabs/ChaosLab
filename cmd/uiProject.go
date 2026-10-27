@@ -53,13 +53,13 @@ func (ui *terminalUI) selectProjectFolder() {
 	}
 	absPath, err := filepath.Abs(path)
 	if err != nil {
-		fmt.Fprintf(ui.output, "Could not resolve folder: %v\n", err)
+		ui.reportError("choose project folder", "Could not resolve folder", err)
 		ui.pause()
 		return
 	}
 	info, err := os.Stat(absPath)
 	if err != nil {
-		fmt.Fprintf(ui.output, "Could not open folder: %v\n", err)
+		ui.reportError("choose project folder", "Could not open folder", err)
 		ui.pause()
 		return
 	}
@@ -92,7 +92,7 @@ func (ui *terminalUI) initializeProject() {
 	}
 	configPath, err := project.Init(ui.projectDir)
 	if err != nil {
-		fmt.Fprintf(ui.output, "Could not initialize project: %v\n", err)
+		ui.reportError("initialize project", "Could not initialize project", err)
 	} else {
 		fmt.Fprintf(ui.output, "Project initialized. Config: %s\n", configPath)
 	}

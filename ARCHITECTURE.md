@@ -5,13 +5,13 @@ that own project context, definitions, validation, safety, execution, observatio
 storage, and reporting. Command handlers should stay thin and should not contain
 fault-injection logic.
 
-## Planned dependency flow
+## Dependency flow
 
 ```text
 cmd -> project context -> definition and validation -> safety -> engine
-                                                     -> observation
-engine -> fault adapters
-engine and observation -> local SQLite store -> report
+engine -> loopback HTTP proxy -> explicitly configured loopback target
+cmd and engine -> local project files and run logs
+future observation and run history -> local SQLite store -> report
 ```
 
 Project context comes only from `.chaos/config.yaml`, the current directory and
@@ -24,9 +24,9 @@ process, port, container, or directory name.
 - `cmd`: Cobra command tree, flags, argument validation, user-facing output, and the optional guided terminal menu. The menu uses the same project, definition, and safety packages as command mode.
 - `internal/project`: project initialization, config parsing, and context lookup.
 - `internal/definition`: target and experiment YAML models, validation, and file IO.
-- `internal/safety`: builds read-only previews from validated project definitions; future preflight checks and stop behavior live here.
-- `internal/engine` (planned): experiment lifecycle orchestration.
-- `internal/fault` (planned): bounded, explicitly selected fault implementations.
+- `internal/safety`: builds read-only previews from validated project definitions; future preflight checks belong here.
+- `internal/engine`: bounded experiment lifecycle and local HTTP proxy faults. The initial engine affects only GET/HEAD traffic sent to its printed loopback URL; it never redirects a target's normal traffic.
+- `internal/fault` (planned): additional bounded, explicitly selected fault implementations.
 - `internal/observe` (planned): baseline, run, and recovery observations.
 - `internal/store` (planned): local SQLite history.
 - `internal/report` (planned): local text and file exports from saved runs.

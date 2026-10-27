@@ -34,7 +34,7 @@ func (ui *terminalUI) listTargets(ctx project.Context) {
 	ui.showHeader("Registered targets")
 	targets, err := definition.ListTargets(ctx)
 	if err != nil {
-		fmt.Fprintf(ui.output, "Could not load targets: %v\n", err)
+		ui.reportError("list targets", "Could not load targets", err)
 	} else if len(targets) == 0 {
 		fmt.Fprintln(ui.output, "No targets yet. Add a loopback HTTP target to continue.")
 	} else {
@@ -63,7 +63,7 @@ func (ui *terminalUI) addTarget(ctx project.Context) {
 		URL:     url,
 	})
 	if err != nil {
-		fmt.Fprintf(ui.output, "Could not add target: %v\n", err)
+		ui.reportError("add target", "Could not add target", err)
 	} else {
 		fmt.Fprintf(ui.output, "Target %q saved at %s.\n", name, path)
 	}

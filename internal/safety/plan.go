@@ -1,4 +1,4 @@
-// Package safety builds read-only experiment previews before the execution engine exists.
+// Package safety builds read-only experiment previews before a run starts.
 package safety
 
 import (
@@ -52,8 +52,8 @@ func BuildPlan(ctx project.Context, experimentName string) (Plan, error) {
 			"fault parameters are within configured limits",
 		},
 		NotChecked: []string{
-			"target reachability and service health (no network request was made)",
-			"fault execution and recovery (execution engine is not implemented)",
+			"target reachability and service health (no network request was made during planning)",
+			"downstream behavior and recovery after the run (not monitored)",
 		},
 	}, nil
 }

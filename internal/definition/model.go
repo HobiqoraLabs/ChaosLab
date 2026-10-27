@@ -4,6 +4,7 @@ package definition
 
 import (
 	"fmt"
+	"math"
 	"net"
 	"net/url"
 	"regexp"
@@ -106,7 +107,7 @@ func ValidateExperiment(experiment Experiment) error {
 		if experiment.Fault.Delay != "" {
 			return fmt.Errorf("error-rate fault cannot set delay")
 		}
-		if experiment.Fault.Probability <= 0 || experiment.Fault.Probability > 1 {
+		if math.IsNaN(experiment.Fault.Probability) || experiment.Fault.Probability <= 0 || experiment.Fault.Probability > 1 {
 			return fmt.Errorf("error-rate probability must be greater than 0 and at most 1")
 		}
 	default:

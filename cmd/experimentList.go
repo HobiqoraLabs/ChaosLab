@@ -29,7 +29,7 @@ var experimentListCmd = &cobra.Command{
 			return err
 		}
 		for _, experiment := range experiments {
-			if _, err := fmt.Fprintf(cmd.OutOrStdout(), "%-20s target=%-16s duration=%-6s fault=%s\n", experiment.Name, experiment.Target, experiment.Duration, experiment.Fault.Type); err != nil {
+			if _, err := fmt.Fprintf(cmd.OutOrStdout(), "%-20s target=%-16s duration=%-6s fault=%s\n", experiment.Name, experiment.Target, experiment.Duration, describeFault(experiment.Fault)); err != nil {
 				return err
 			}
 		}

@@ -1,10 +1,14 @@
 package cmd
 
 import (
+	"context"
 	"fmt"
+	"os"
+	"os/signal"
 	"strconv"
 
 	"github.com/amansinghnishad/ChaosLab/internal/definition"
+	"github.com/amansinghnishad/ChaosLab/internal/engine"
 	"github.com/amansinghnishad/ChaosLab/internal/project"
 	"github.com/amansinghnishad/ChaosLab/internal/safety"
 )
@@ -20,9 +24,11 @@ func (ui *terminalUI) experimentMenu() {
 		fmt.Fprintln(ui.output, "  2  Create an experiment definition")
 		fmt.Fprintln(ui.output, "  3  Preview an experiment plan")
 		fmt.Fprintln(ui.output, "  4  Validate an experiment")
+		fmt.Fprintln(ui.output, "  5  Run an experiment through a local proxy")
+		fmt.Fprintln(ui.output, "  6  Stop the active experiment")
 		fmt.Fprintln(ui.output, "  0  Back")
-		fmt.Fprintln(ui.output, "      Running faults is not available yet; previews are read-only.")
-		choice, valid := ui.choose("Select an option: ", "1", "2", "3", "4", "0")
+		fmt.Fprintln(ui.output, "      Runs require confirmation and affect only GET/HEAD requests sent through the printed loopback proxy.")
+		choice, valid := ui.choose("Select an option: ", "1", "2", "3", "4", "5", "6", "0")
 		if !valid || choice == "0" {
 			return
 		}
@@ -35,6 +41,10 @@ func (ui *terminalUI) experimentMenu() {
 			ui.previewExperiment(ctx)
 		case "4":
 			ui.validateExperiment(ctx)
+		case "5":
+			ui.runExperiment(ctx)
+		case "6":
+			ui.stopExperiment(ctx)
 		}
 	}
 }
@@ -43,7 +53,7 @@ func (ui *terminalUI) listExperiments(ctx project.Context) {
 	ui.showHeader("Experiment definitions")
 	experiments, err := definition.ListExperiments(ctx)
 	if err != nil {
-		fmt.Fprintf(ui.output, "Could not load experiments: %v\n", err)
+		ui.reportError("list experiments", "Could not load experiments", err)
 	} else if len(experiments) == 0 {
 		fmt.Fprintln(ui.output, "No experiment definitions yet. Add a target, then create an experiment.")
 	} else {
@@ -58,7 +68,7 @@ func (ui *terminalUI) createExperiment(ctx project.Context) {
 	ui.showHeader("Create an experiment")
 	targets, err := definition.ListTargets(ctx)
 	if err != nil {
-		fmt.Fprintf(ui.output, "Could not load targets: %v\n", err)
+		ui.reportError("create experiment", "Could not load targets", err)
 		ui.pause()
 		return
 	}
@@ -122,7 +132,7 @@ func (ui *terminalUI) createExperiment(ctx project.Context) {
 		Fault:    fault,
 	}
 	if err := definition.ValidateExperiment(experiment); err != nil {
-		fmt.Fprintf(ui.output, "These settings need attention: %v\n", err)
+		ui.reportError("create experiment", "These settings need attention", err)
 		ui.pause()
 		return
 	}
@@ -140,7 +150,7 @@ func (ui *terminalUI) createExperiment(ctx project.Context) {
 	}
 	path, err := definition.SaveExperiment(ctx, experiment)
 	if err != nil {
-		fmt.Fprintf(ui.output, "Could not save experiment: %v\n", err)
+		ui.reportError("create experiment", "Could not save experiment", err)
 	} else {
 		fmt.Fprintf(ui.output, "Experiment saved at %s. It is a definition only; no fault was applied.\n", path)
 	}
@@ -155,7 +165,7 @@ func (ui *terminalUI) previewExperiment(ctx project.Context) {
 	}
 	plan, err := safety.BuildPlan(ctx, name)
 	if err != nil {
-		fmt.Fprintf(ui.output, "Could not build plan: %v\n", err)
+		ui.reportError("preview experiment", "Could not build plan", err)
 		ui.pause()
 		return
 	}
@@ -177,9 +187,57 @@ func (ui *terminalUI) validateExperiment(ctx project.Context) {
 	}
 	experiment, err := definition.ValidateExperimentFile(ctx, name)
 	if err != nil {
-		fmt.Fprintf(ui.output, "This definition needs attention: %v\n", err)
+		ui.reportError("validate experiment", "This definition needs attention", err)
 	} else {
 		fmt.Fprintf(ui.output, "Experiment %q is valid.\nTarget: %s\nDuration: %s\nFault: %s\nNo fault was applied.\n", experiment.Name, experiment.Target, experiment.Duration, experiment.Fault.Type)
+	}
+	ui.pause()
+}
+
+func (ui *terminalUI) runExperiment(ctx project.Context) {
+	ui.showHeader("Run an experiment")
+	name, ok := ui.selectExperiment(ctx)
+	if !ok {
+		return
+	}
+	plan, err := safety.BuildPlan(ctx, name)
+	if err != nil {
+		ui.reportError("run experiment", "Could not build a safe run plan", err)
+		ui.pause()
+		return
+	}
+	fault := describeFault(plan.Experiment.Fault)
+	fmt.Fprintf(ui.output, "\nReview before starting:\n  Target: %s\n  Fault: %s\n  Maximum duration: %s\n\nOnly GET/HEAD requests sent through a loopback proxy are affected. The target's normal traffic is not redirected.\n", plan.Target.URL, fault, plan.Duration)
+	if !ui.confirm("Start this experiment? [y/N]: ") {
+		fmt.Fprintln(ui.output, "Canceled. No fault was applied.")
+		ui.pause()
+		return
+	}
+
+	runContext, stopSignal := signal.NotifyContext(context.Background(), os.Interrupt)
+	defer stopSignal()
+	run, err := engine.Start(runContext, ctx, plan.Experiment, plan.Target)
+	if err != nil {
+		ui.reportError("run experiment", "Could not start experiment", err)
+		ui.pause()
+		return
+	}
+	fmt.Fprintf(ui.output, "\nExperiment %q is running.\nProxy URL: %s\nForwarding to: %s\nFault: %s\nDuration: %s\nRun log: %s\nUse another terminal to send GET or HEAD requests to the proxy URL. Press Ctrl+C here or run `chaos experiment stop` to stop early.\n", name, run.ProxyURL(), run.TargetURL(), run.FaultDescription(), run.Duration(), run.LogPath())
+	result, err := run.Wait(runContext)
+	fmt.Fprintf(ui.output, "\nRun finished: %s\nRequests: %d\nFaults applied: %d\nUpstream errors: %d\nRequests rejected by the safety limit: %d\nLog: %s\n", result.Reason, result.Requests, result.InjectedFaults, result.UpstreamErrors, result.Rejected, result.LogPath)
+	if err != nil {
+		ui.reportError("run experiment", "Run ended with an error", err)
+	}
+	ui.pause()
+}
+
+func (ui *terminalUI) stopExperiment(ctx project.Context) {
+	ui.showHeader("Stop an experiment")
+	logPath, err := engine.Stop(ctx)
+	if err != nil {
+		ui.reportError("stop experiment", "Could not stop an active experiment", err)
+	} else {
+		fmt.Fprintf(ui.output, "Stop request sent to the active experiment.\nRun log: %s\n", logPath)
 	}
 	ui.pause()
 }
@@ -187,7 +245,7 @@ func (ui *terminalUI) validateExperiment(ctx project.Context) {
 func (ui *terminalUI) selectExperiment(ctx project.Context) (string, bool) {
 	experiments, err := definition.ListExperiments(ctx)
 	if err != nil {
-		fmt.Fprintf(ui.output, "Could not load experiments: %v\n", err)
+		ui.reportError("select experiment", "Could not load experiments", err)
 		ui.pause()
 		return "", false
 	}

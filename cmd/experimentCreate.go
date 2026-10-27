@@ -18,6 +18,12 @@ var experimentCreateCmd = &cobra.Command{
 	Short: "Create a project-local experiment definition",
 	Args:  cobra.ExactArgs(1),
 	RunE: func(cmd *cobra.Command, args []string) error {
+		if experimentFaultType == "latency" && cmd.Flags().Changed("probability") {
+			return fmt.Errorf("--probability can only be used with --fault=error-rate")
+		}
+		if experimentFaultType == "error-rate" && cmd.Flags().Changed("delay") {
+			return fmt.Errorf("--delay can only be used with --fault=latency")
+		}
 		ctx, err := currentProject()
 		if err != nil {
 			return err
@@ -39,7 +45,7 @@ var experimentCreateCmd = &cobra.Command{
 		if err != nil {
 			return err
 		}
-		_, err = fmt.Fprintf(cmd.OutOrStdout(), "Created experiment %q at %s\nThis definition is not executable yet.\n", args[0], path)
+		_, err = fmt.Fprintf(cmd.OutOrStdout(), "Created experiment %q at %s\nPreview it with `chaos experiment plan %s`; run it with `chaos experiment run %s`.\n", args[0], path, args[0], args[0])
 		return err
 	},
 }

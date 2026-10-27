@@ -8,11 +8,12 @@ that form the current CLI. Update it in the same change that adds or moves code.
 | File | Responsibility |
 | --- | --- |
 | `chaos/main.go` | Executable entry point; starts the Cobra CLI and produces the lowercase `chaos` binary. |
-| `root.go` | Creates the Cobra root command, defines `--project`, opens the guided menu for interactive no-argument use, and exits nonzero on command errors. |
+| `root.go` | Creates the Cobra root command, defines `--project` and `--verbose`, opens the guided menu for interactive no-argument use, and exits nonzero on command errors. |
+| `commandLog.go` | Writes timestamped command failures, guided-menu errors, and optional start/completion events to stderr without recording argument values. |
 | `ui.go` | Provides the terminal menu shell, entry behavior, terminal detection, shared prompts, and project status header. |
 | `uiProject.go` | Guides project selection, project detail viewing, and safe initialization. |
 | `uiTarget.go` | Provides guided target listing and registration. |
-| `uiExperiment.go` | Provides guided experiment creation, listing, validation, and read-only plan previews. |
+| `uiExperiment.go` | Provides guided experiment creation, listing, validation, read-only previews, confirmed runs, and stop requests. |
 | `uiHelp.go` | Explains the menu, local target limits, and current execution status. |
 | `projectContext.go` | `currentProject` resolves the explicit project flag or searches from the working directory. |
 | `init.go` | `initCmd` creates `.chaos/config.yaml` without replacing an existing config. |
@@ -25,11 +26,10 @@ that form the current CLI. Update it in the same change that adds or moves code.
 | `experiment.go` | Parent command for experiment definitions and lifecycle. |
 | `experimentCreate.go` | `experimentCreateCmd` writes a new bounded YAML definition. |
 | `experimentList.go` | `experimentListCmd` lists definitions after validating them and their target references. |
-| `experimentValidate.go` | `experimentValidateCmd` validates one definition and reports its plan without executing it. |
+| `experimentValidate.go` | `experimentValidateCmd` validates one definition and its target reference without executing it. |
 | `experimentPlan.go` | `experimentPlanCmd` displays validated scope, limits, and checks that were not performed, without contacting the target. |
-| `experimentRun.go` | Validates a named definition, then reports that execution is not implemented. It never injects a fault. |
-| `experimentRunTest.go` | Hidden legacy scaffold command that now returns an error instead of simulating success. |
-| `experimentStop.go` | Stop-command placeholder; there is no active execution engine yet. |
+| `experimentRun.go` | Confirms and starts a bounded project-local proxy run; non-interactive runs require `--yes`. |
+| `experimentStop.go` | Sends an authenticated stop request to the active run for the resolved project. |
 
 ## Project and definitions (`internal/`)
 
@@ -41,6 +41,9 @@ that form the current CLI. Update it in the same change that adds or moves code.
 | `definition/files.go` | `SaveTarget`, `LoadTarget`, `ListTargets`, `SaveExperiment`, `ValidateExperimentFile`, and `ListExperiments` manage project-local YAML files. New definition writes use exclusive creation and do not replace existing files. |
 | `definition/definition_test.go` | Verifies validation bounds and project-local definition persistence. |
 | `safety/plan.go` | `BuildPlan` assembles a read-only preview from validated project, target, and experiment data. It makes no network calls. |
+| `engine/run.go` | `Start` revalidates the confirmed plan and starts a run; `Run.Wait` applies bounded timing, summarizes results, and cleans up. |
+| `engine/proxy.go` | Provides the GET/HEAD-only loopback proxy, restricted forwarding, injected-fault sampling, and authenticated control listener. |
+| `engine/state.go` | Stores private active-run state, sends authenticated stop requests, removes stale run state, and excludes runtime files from Git. |
 | `safety/plan_test.go` | Verifies that a valid definition produces a scoped preview and missing definitions are rejected. |
 
 ## Documentation
@@ -48,6 +51,7 @@ that form the current CLI. Update it in the same change that adds or moves code.
 - `ARCHITECTURE.md` describes package boundaries and dependency direction.
 - `CONFIGURATION.md` documents the project, target, and experiment YAML formats.
 - `INSTALL.md` explains one-time host installation and project initialization.
+- `LOGGING.md` describes command error and verbose event logs.
 - `DOCKER.md` describes building and running the CLI with a mounted project directory.
 - `CODEMAP.md` (this file) maps source files and key functions to their roles.
 

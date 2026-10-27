@@ -7,9 +7,9 @@ can be committed to the project repository when they contain no secrets.
 
 Run `chaos` in an interactive terminal, or run `chaos ui`, to open the numbered
 menu. It guides project setup, target registration, experiment creation,
-validation, and read-only plan previews. Existing subcommands remain available
-for direct use and scripted workflows. The menu clearly labels fault execution
-as unavailable until the execution engine is implemented.
+validation, read-only plan previews, and confirmed local-proxy runs. Existing
+subcommands remain available for direct use and scripted workflows. A run only
+affects traffic explicitly sent through the printed proxy URL.
 
 ## Project marker
 
@@ -81,6 +81,32 @@ is limited to 5 minutes; latency delay is limited to 10 seconds.
 `chaos experiment plan NAME` shows the selected project, target URL, fault
 parameters, duration, validated scope, and checks that were not performed. It
 does not check service reachability and makes no network requests.
-`chaos experiment run NAME` currently validates the same definition, then stops
-with a message that execution is unavailable. No command currently injects
-latency or errors.
+`chaos experiment run NAME` asks for confirmation, then starts a temporary
+loopback-only proxy for the configured endpoint. Send GET or HEAD requests to
+the printed proxy URL to exercise the fault. The target's normal traffic is not
+redirected, and other HTTP methods are rejected. Runs stop at the definition's
+duration limit, on Ctrl+C, or with `chaos experiment stop` from another
+terminal. Use `--yes` only when explicitly confirming a run from a script.
+
+Example workflow:
+
+```sh
+chaos experiment run api-latency
+# In another terminal, copy the printed proxy URL:
+curl -i 'http://127.0.0.1:PORT/RANDOM-PROXY-PATH'
+chaos experiment stop
+```
+
+The printed URL contains a temporary random path. Copy it exactly. The proxy
+maps every accepted request to the target endpoint saved in the experiment.
+The proxy accepts at most 32 concurrent requests; excess requests receive a
+503 response marked with `X-ChaosLab-Rejected`. Requests with a body or an
+unsupported method are also rejected.
+
+Each run writes a timestamped log under `.chaos/logs/` with its start, stop
+reason, request counts, injected-fault count, and upstream errors. The active
+run control state is kept under `.chaos/state/` and removed when the run ends.
+Chaos Lab ensures `.chaos/.gitignore` excludes those runtime-only directories,
+adding only missing entries while preserving any existing rules.
+The log records at most the first five individual fault injections and includes
+the complete injection total in its finish event.

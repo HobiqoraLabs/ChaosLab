@@ -70,9 +70,10 @@ CHAOS_PROJECT_DIR="$HOME/my-service" docker compose run --rm chaos --project /wo
 
 ## Current execution limits
 
-The current CLI can create, inspect, validate, and plan definitions. The
-`experiment run` and `experiment stop` commands are placeholders; no fault is
-injected yet. Target URLs are validated locally and are not contacted by these
-commands. When a future execution engine runs inside this container,
-`localhost` will refer to the container itself, not automatically to a service
-on the host.
+The CLI can create, inspect, validate, plan, and run definitions. A run starts
+a local proxy inside the process and affects only GET/HEAD requests sent to its
+printed proxy URL. Compose does not publish that dynamically selected port, so
+the initial Docker workflow cannot accept proxy traffic from the host. Use the
+host-installed CLI for experiments against a host-local service. Target URLs
+are validated locally; the service is contacted only when a request is sent
+through the proxy.

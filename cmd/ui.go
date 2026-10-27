@@ -141,13 +141,18 @@ func (ui *terminalUI) ask(prompt string) (string, bool) {
 	fmt.Fprint(ui.output, prompt)
 	line, err := ui.input.ReadString('\n')
 	if err != nil && !errors.Is(err, io.EOF) {
-		fmt.Fprintf(ui.output, "Could not read input: %v\n", err)
+		ui.reportError("read input", "Could not read input", err)
 		return "", false
 	}
 	if errors.Is(err, io.EOF) && len(line) == 0 {
 		return "", false
 	}
 	return strings.TrimSpace(line), true
+}
+
+func (ui *terminalUI) reportError(action, message string, err error) {
+	fmt.Fprintf(ui.output, "%s: %v\n", message, err)
+	logInteractiveError(action, err)
 }
 
 func (ui *terminalUI) askDefault(prompt, defaultValue string) string {
