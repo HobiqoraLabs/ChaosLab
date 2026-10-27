@@ -30,6 +30,7 @@ that form the current CLI. Update it in the same change that adds or moves code.
 | `experimentPlan.go` | `experimentPlanCmd` displays validated scope, limits, and checks that were not performed, without contacting the target. |
 | `experimentRun.go` | Confirms and starts a bounded project-local proxy run; non-interactive runs require `--yes`. |
 | `experimentStop.go` | Sends an authenticated stop request to the active run for the resolved project. |
+| `cli_e2e_test.go` | Runs real Cobra commands in child processes and verifies project/target/experiment workflows, logs, run confirmation, proxy behavior, stop, and guided project initialization. All fixtures use temporary folders and IPv4 loopback servers. |
 
 ## Project and definitions (`internal/`)
 
@@ -39,11 +40,12 @@ that form the current CLI. Update it in the same change that adds or moves code.
 | `project/config_test.go` | Verifies initialization, explicit selection, parent lookup, and missing-marker behavior. |
 | `definition/model.go` | `Target`, `Experiment`, and `Fault` YAML shapes; `ValidateTarget` and `ValidateExperiment` enforce supported values and limits. |
 | `definition/files.go` | `SaveTarget`, `LoadTarget`, `ListTargets`, `SaveExperiment`, `ValidateExperimentFile`, and `ListExperiments` manage project-local YAML files. New definition writes use exclusive creation and do not replace existing files. |
-| `definition/definition_test.go` | Verifies validation bounds and project-local definition persistence. |
+| `definition/definition_test.go` | Verifies target URL scope and port boundaries, experiment duration/fault limits, YAML persistence, and no-overwrite behavior. |
 | `safety/plan.go` | `BuildPlan` assembles a read-only preview from validated project, target, and experiment data. It makes no network calls. |
 | `engine/run.go` | `Start` revalidates the confirmed plan and starts a run; `Run.Wait` applies bounded timing, summarizes results, and cleans up. |
 | `engine/proxy.go` | Provides the GET/HEAD-only loopback proxy, restricted forwarding, injected-fault sampling, and authenticated control listener. |
 | `engine/state.go` | Stores private active-run state, sends authenticated stop requests, removes stale run state, and excludes runtime files from Git. |
+| `engine/engine_e2e_test.go` | Exercises loopback forwarding scope, both fault types, request/body/method rejection, concurrency caps, upstream failures, run expiry, state validation, authenticated stop, file permissions, and cleanup. |
 | `safety/plan_test.go` | Verifies that a valid definition produces a scoped preview and missing definitions are rejected. |
 
 ## Documentation

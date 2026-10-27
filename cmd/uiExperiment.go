@@ -224,7 +224,7 @@ func (ui *terminalUI) runExperiment(ctx project.Context) {
 	}
 	fmt.Fprintf(ui.output, "\nExperiment %q is running.\nProxy URL: %s\nForwarding to: %s\nFault: %s\nDuration: %s\nRun log: %s\nUse another terminal to send GET or HEAD requests to the proxy URL. Press Ctrl+C here or run `chaos experiment stop` to stop early.\n", name, run.ProxyURL(), run.TargetURL(), run.FaultDescription(), run.Duration(), run.LogPath())
 	result, err := run.Wait(runContext)
-	fmt.Fprintf(ui.output, "\nRun finished: %s\nRequests: %d\nFaults applied: %d\nUpstream errors: %d\nRequests rejected by the safety limit: %d\nLog: %s\n", result.Reason, result.Requests, result.InjectedFaults, result.UpstreamErrors, result.Rejected, result.LogPath)
+	fmt.Fprintf(ui.output, "\nRun finished: %s\nRequests: %d\nFaults applied: %d\nUpstream errors: %d\nRequests rejected by proxy safeguards: %d\nLog: %s\n", result.Reason, result.Requests, result.InjectedFaults, result.UpstreamErrors, result.Rejected, result.LogPath)
 	if err != nil {
 		ui.reportError("run experiment", "Run ended with an error", err)
 	}

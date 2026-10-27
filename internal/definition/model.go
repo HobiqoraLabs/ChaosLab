@@ -8,6 +8,7 @@ import (
 	"net"
 	"net/url"
 	"regexp"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -56,7 +57,7 @@ func ValidateTarget(target Target) error {
 	if target.Type != "http" {
 		return fmt.Errorf("unsupported target type %q (supported: http)", target.Type)
 	}
-	parsed, err := url.ParseRequestURI(target.URL)
+	parsed, err := url.Parse(target.URL)
 	if err != nil || parsed.Scheme == "" || parsed.Hostname() == "" {
 		return fmt.Errorf("target URL must be an absolute http:// or https:// URL")
 	}
@@ -65,6 +66,15 @@ func ValidateTarget(target Target) error {
 	}
 	if parsed.User != nil {
 		return fmt.Errorf("target URL must not contain credentials")
+	}
+	if parsed.Fragment != "" || parsed.RawFragment != "" {
+		return fmt.Errorf("target URL must not contain a fragment")
+	}
+	if port := parsed.Port(); port != "" {
+		number, err := strconv.Atoi(port)
+		if err != nil || number < 1 || number > 65535 {
+			return fmt.Errorf("target URL port must be between 1 and 65535")
+		}
 	}
 	if !isLoopbackHost(parsed.Hostname()) {
 		return fmt.Errorf("target URL must point to localhost or a loopback IP address")

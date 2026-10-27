@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"net/url"
 	"os"
@@ -46,7 +47,9 @@ func Stop(projectCtx project.Context) (string, error) {
 		return "", fmt.Errorf("active run state %s has an unsupported or incomplete format", activePath)
 	}
 	controlURL, err := url.Parse(state.ControlURL)
-	if err != nil || controlURL.Scheme != "http" || !isLoopbackHost(controlURL.Hostname()) || controlURL.Path != "/stop" {
+	if err != nil || controlURL.Scheme != "http" || controlURL.User != nil ||
+		!isLoopbackHost(controlURL.Hostname()) || controlURL.Path != "/stop" ||
+		controlURL.RawQuery != "" || controlURL.ForceQuery || controlURL.Fragment != "" || controlURL.RawFragment != "" {
 		return "", fmt.Errorf("active run state %s contains an invalid local control address", activePath)
 	}
 	request, err := http.NewRequest(http.MethodPost, controlURL.String(), nil)
@@ -65,6 +68,9 @@ func Stop(projectCtx project.Context) (string, error) {
 		return "", fmt.Errorf("could not contact the active run; if its process is already stopped, remove stale state %s; inspect run log %s: %w", activePath, state.LogPath, err)
 	}
 	defer response.Body.Close()
+	if _, err := io.Copy(io.Discard, io.LimitReader(response.Body, 4096)); err != nil {
+		return "", fmt.Errorf("read stop response: %w", err)
+	}
 	if response.StatusCode != http.StatusAccepted {
 		return "", fmt.Errorf("active run rejected the stop request with HTTP %s", response.Status)
 	}

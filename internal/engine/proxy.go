@@ -134,12 +134,17 @@ func (r *Run) newControlServer() *http.Server {
 			http.Error(writer, "invalid run-control token", http.StatusUnauthorized)
 			return
 		}
+		writer.WriteHeader(http.StatusAccepted)
+		if _, err := writer.Write([]byte("stop requested\n")); err != nil {
+			return
+		}
+		if flusher, ok := writer.(http.Flusher); ok {
+			flusher.Flush()
+		}
 		select {
 		case r.stopRequests <- "stopped by chaos experiment stop":
 		default:
 		}
-		writer.WriteHeader(http.StatusAccepted)
-		_, _ = writer.Write([]byte("stop requested\n"))
 	})
 	return &http.Server{
 		Handler:           mux,

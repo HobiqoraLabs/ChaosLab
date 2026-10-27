@@ -61,7 +61,7 @@ the experiment duration and create a project-local log file.`,
 			return err
 		}
 		result, err := run.Wait(runContext)
-		if _, writeErr := fmt.Fprintf(cmd.OutOrStdout(), "\nRun finished: %s\nRequests: %d\nFaults applied: %d\nUpstream errors: %d\nRequests rejected by the safety limit: %d\nLog: %s\n", result.Reason, result.Requests, result.InjectedFaults, result.UpstreamErrors, result.Rejected, result.LogPath); writeErr != nil {
+		if _, writeErr := fmt.Fprintf(cmd.OutOrStdout(), "\nRun finished: %s\nRequests: %d\nFaults applied: %d\nUpstream errors: %d\nRequests rejected by proxy safeguards: %d\nLog: %s\n", result.Reason, result.Requests, result.InjectedFaults, result.UpstreamErrors, result.Rejected, result.LogPath); writeErr != nil {
 			return writeErr
 		}
 		return err

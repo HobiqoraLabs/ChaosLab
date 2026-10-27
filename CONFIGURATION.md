@@ -42,7 +42,8 @@ url: http://localhost:8080/health
 
 For this initial schema, target URLs must use HTTP or HTTPS and resolve by name
 to `localhost` or a loopback IP address. URL credentials are rejected. This
-validation does not make a network request.
+validation does not make a network request. Explicit ports must be in the range
+1–65535, and URL fragments are not allowed.
 
 Show a registered target with:
 

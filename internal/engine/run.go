@@ -65,6 +65,9 @@ type Run struct {
 // after the caller showed the user the plan.
 // Requests are changed only when a caller deliberately sends them to ProxyURL.
 func Start(ctx context.Context, projectCtx project.Context, plannedExperiment definition.Experiment, plannedTarget definition.Target) (*Run, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, fmt.Errorf("start experiment: %w", err)
+	}
 	experiment, err := definition.ValidateExperimentFile(projectCtx, plannedExperiment.Name)
 	if err != nil {
 		return nil, err
@@ -237,9 +240,11 @@ func (r *Run) Wait(ctx context.Context) (Result, error) {
 	proxyErr := r.proxyServer.Shutdown(shutdownCtx)
 	controlErr := r.controlServer.Shutdown(shutdownCtx)
 	if proxyErr != nil {
+		proxyErr = fmt.Errorf("shut down fault proxy: %w", proxyErr)
 		_ = r.proxyServer.Close()
 	}
 	if controlErr != nil {
+		controlErr = fmt.Errorf("shut down run-control listener: %w", controlErr)
 		_ = r.controlServer.Close()
 	}
 	_ = r.proxyListener.Close()
