@@ -50,11 +50,25 @@ explicitly.
 After updating the Chaos Lab checkout, run `go install ./cmd/chaos` again from
 its root. The new executable replaces the old one in the Go install directory.
 
-## One-line installation
+## Install a release
 
-Once Chaos Lab is published at its module path, installation can also use
-`go install github.com/HobiqoraLabs/ChaosLab/cmd/chaos@latest`. A later
-release installer can download a versioned binary and verify its checksum. The
-current checkout has no configured Git remote or published release, so a
-public `curl` install URL is not available yet. Avoid piping an unverified
-script directly into a shell.
+Install a published version without cloning the repository:
+
+```sh
+go install github.com/HobiqoraLabs/ChaosLab/cmd/chaos@latest
+```
+
+Replace `latest` with a tag such as `v0.1.0` to pin a version. Run
+`chaos --version` to check what is installed.
+
+Prebuilt archives for Linux, macOS, and Windows (amd64 and arm64) are attached
+to each [release](https://github.com/HobiqoraLabs/ChaosLab/releases). Download
+the archive for your platform and `checksums.txt`, then verify the archive
+before extracting it:
+
+```sh
+sha256sum --ignore-missing -c checksums.txt   # macOS: shasum -a 256 --ignore-missing -c checksums.txt
+```
+
+Move the extracted `chaos` executable (`chaos.exe` on Windows) to a directory
+on your `PATH`. Avoid piping an unverified script directly into a shell.

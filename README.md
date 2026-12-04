@@ -32,11 +32,16 @@ Docker is optional. See [DOCKER.md](DOCKER.md) for container usage and its curre
 
 ## Install
 
-From a checkout of this repository:
+Install the latest release with Go:
 
 ```sh
-go install ./cmd/chaos
+go install github.com/HobiqoraLabs/ChaosLab/cmd/chaos@latest
 ```
+
+Or download a prebuilt archive for Linux, macOS, or Windows from
+[Releases](https://github.com/HobiqoraLabs/ChaosLab/releases) and verify it
+against `checksums.txt`. From a checkout of this repository, use
+`go install ./cmd/chaos`.
 
 Make sure Go's install directory is on your `PATH`. See [INSTALL.md](INSTALL.md) for details and project setup.
 
@@ -122,6 +127,15 @@ See [ARCHITECTURE.md](ARCHITECTURE.md), [CODEMAP.md](CODEMAP.md), and [CONFIGURA
 ## Current scope and future work
 
 The initial implementation supports local HTTP proxy faults. Additional fault adapters, health and recovery observations, saved run history, and report exports are planned architecture areas, not features in the current CLI. See [ARCHITECTURE.md](ARCHITECTURE.md) for the package boundaries intended to support that expansion.
+
+These areas are open for contributors. Comment on an issue to pick it up:
+
+- [#7 Baseline, run, and recovery observations](https://github.com/HobiqoraLabs/ChaosLab/issues/7)
+- [#8 Saved run history](https://github.com/HobiqoraLabs/ChaosLab/issues/8)
+- [#9 Run reports as text, JSON, and Markdown](https://github.com/HobiqoraLabs/ChaosLab/issues/9)
+- [#10 More HTTP fault types](https://github.com/HobiqoraLabs/ChaosLab/issues/10)
+
+All open tasks are listed under [`help wanted`](https://github.com/HobiqoraLabs/ChaosLab/labels/help%20wanted).
 
 ## License
 
