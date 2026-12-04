@@ -267,11 +267,3 @@ func pinnedLoopbackDialer(host string, addresses []net.IPAddr) func(context.Cont
 		return nil, lastErr
 	}
 }
-
-func isLoopbackHost(host string) bool {
-	if host == "localhost" || strings.HasSuffix(strings.ToLower(host), ".localhost") {
-		return true
-	}
-	ip := net.ParseIP(strings.TrimSuffix(host, "."))
-	return ip != nil && ip.IsLoopback()
-}

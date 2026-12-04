@@ -13,6 +13,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/HobiqoraLabs/ChaosLab/internal/definition"
 	"github.com/HobiqoraLabs/ChaosLab/internal/project"
 )
 
@@ -78,7 +79,7 @@ func Stop(projectCtx project.Context) (StopResult, error) {
 	}
 	controlURL, err := url.Parse(state.ControlURL)
 	if err != nil || controlURL.Scheme != "http" || controlURL.User != nil ||
-		!isLoopbackHost(controlURL.Hostname()) || controlURL.Path != "/stop" ||
+		!definition.IsLoopbackHost(controlURL.Hostname()) || controlURL.Path != "/stop" ||
 		controlURL.RawQuery != "" || controlURL.ForceQuery || controlURL.Fragment != "" || controlURL.RawFragment != "" {
 		return StopResult{}, fmt.Errorf("active run state %s contains an invalid local control address", activePath)
 	}
