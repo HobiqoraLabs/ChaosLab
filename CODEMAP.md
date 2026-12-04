@@ -53,6 +53,7 @@ that form the current CLI. Update it in the same change that adds or moves code.
 
 - `ARCHITECTURE.md` describes package boundaries and dependency direction.
 - `CONFIGURATION.md` documents the project, target, and experiment YAML formats.
+- `CONTRIBUTING.md` explains Go setup, local checks, CI, and pull request guidelines.
 - `INSTALL.md` explains one-time host installation and project initialization.
 - `LOGGING.md` describes command error and verbose event logs.
 - `DOCKER.md` describes building and running the CLI with a mounted project directory.

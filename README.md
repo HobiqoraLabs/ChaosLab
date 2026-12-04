@@ -103,7 +103,7 @@ cd ChaosLab
 go run ./cmd/chaos --help
 ```
 
-Run the existing test suite before submitting a change:
+See [CONTRIBUTING.md](CONTRIBUTING.md) for Go setup, the checks CI runs, and pull request guidelines. Run the existing test suite before submitting a change:
 
 ```sh
 go test ./...
