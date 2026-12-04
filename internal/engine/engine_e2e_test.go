@@ -11,6 +11,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -112,21 +113,21 @@ func TestProxyScopeMethodsBodyAndLatency(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if info.Mode().Perm() != 0o600 {
+	if runtime.GOOS != "windows" && info.Mode().Perm() != 0o600 {
 		t.Errorf("log permissions = %o; want 600", info.Mode().Perm())
 	}
 	stateInfo, err := os.Stat(filepath.Join(ctx.Root, ".chaos", "state"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if stateInfo.Mode().Perm() != 0o700 {
+	if runtime.GOOS != "windows" && stateInfo.Mode().Perm() != 0o700 {
 		t.Errorf("state directory permissions = %o; want 700", stateInfo.Mode().Perm())
 	}
 	lockInfo, err := os.Stat(filepath.Join(ctx.Root, filepath.FromSlash(activeRunLockRelativePath)))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if lockInfo.Mode().Perm() != 0o600 {
+	if runtime.GOOS != "windows" && lockInfo.Mode().Perm() != 0o600 {
 		t.Errorf("run lock permissions = %o; want 600", lockInfo.Mode().Perm())
 	}
 	ignore, err := os.ReadFile(filepath.Join(ctx.Root, ".chaos", ".gitignore"))
