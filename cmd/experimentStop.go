@@ -1,12 +1,12 @@
 /*
-Copyright © 2026
+Copyright © 2026 ASN <hobiqora@gmail.com>
 */
 package cmd
 
 import (
 	"fmt"
 
-	"github.com/amansinghnishad/ChaosLab/internal/engine"
+	"github.com/HobiqoraLabs/ChaosLab/internal/engine"
 	"github.com/spf13/cobra"
 )
 

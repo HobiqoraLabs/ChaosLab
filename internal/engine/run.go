@@ -18,8 +18,8 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/amansinghnishad/ChaosLab/internal/definition"
-	"github.com/amansinghnishad/ChaosLab/internal/project"
+	"github.com/HobiqoraLabs/ChaosLab/internal/definition"
+	"github.com/HobiqoraLabs/ChaosLab/internal/project"
 )
 
 // Result summarizes one completed run.

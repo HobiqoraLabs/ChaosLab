@@ -9,7 +9,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/amansinghnishad/ChaosLab/internal/project"
+	"github.com/HobiqoraLabs/ChaosLab/internal/project"
 	"github.com/spf13/cobra"
 )
 

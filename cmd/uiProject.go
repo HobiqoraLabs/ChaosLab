@@ -5,7 +5,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/amansinghnishad/ChaosLab/internal/project"
+	"github.com/HobiqoraLabs/ChaosLab/internal/project"
 )
 
 func (ui *terminalUI) projectMenu() {

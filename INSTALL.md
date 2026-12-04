@@ -53,7 +53,7 @@ its root. The new executable replaces the old one in the Go install directory.
 ## One-line installation
 
 Once Chaos Lab is published at its module path, installation can also use
-`go install github.com/amansinghnishad/ChaosLab/cmd/chaos@latest`. A later
+`go install github.com/HobiqoraLabs/ChaosLab/cmd/chaos@latest`. A later
 release installer can download a versioned binary and verify its checksum. The
 current checkout has no configured Git remote or published release, so a
 public `curl` install URL is not available yet. Avoid piping an unverified

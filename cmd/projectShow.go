@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"os"
 
-	projectctx "github.com/amansinghnishad/ChaosLab/internal/project"
+	projectctx "github.com/HobiqoraLabs/ChaosLab/internal/project"
 	"github.com/spf13/cobra"
 )
 

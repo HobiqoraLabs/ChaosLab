@@ -18,7 +18,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/amansinghnishad/ChaosLab/internal/project"
+	"github.com/HobiqoraLabs/ChaosLab/internal/project"
 )
 
 // TestCLIHelperProcess runs the real Cobra CLI in a child test process so

@@ -13,7 +13,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/amansinghnishad/ChaosLab/internal/project"
+	"github.com/HobiqoraLabs/ChaosLab/internal/project"
 )
 
 const activeRunRelativePath = ".chaos/state/active-run.json"

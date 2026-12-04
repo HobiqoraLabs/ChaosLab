@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/amansinghnishad/ChaosLab/internal/project"
+	"github.com/HobiqoraLabs/ChaosLab/internal/project"
 )
 
 func TestValidateTargetAcceptsLoopbackHTTP(t *testing.T) {

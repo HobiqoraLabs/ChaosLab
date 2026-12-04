@@ -1,4 +1,4 @@
-module github.com/amansinghnishad/ChaosLab
+module github.com/HobiqoraLabs/ChaosLab
 
 go 1.27.1
 

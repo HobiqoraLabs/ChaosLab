@@ -3,8 +3,8 @@ package cmd
 import (
 	"fmt"
 
-	"github.com/amansinghnishad/ChaosLab/internal/definition"
-	"github.com/amansinghnishad/ChaosLab/internal/safety"
+	"github.com/HobiqoraLabs/ChaosLab/internal/definition"
+	"github.com/HobiqoraLabs/ChaosLab/internal/safety"
 	"github.com/spf13/cobra"
 )
 

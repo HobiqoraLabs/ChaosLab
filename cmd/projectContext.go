@@ -3,7 +3,7 @@ package cmd
 import (
 	"os"
 
-	"github.com/amansinghnishad/ChaosLab/internal/project"
+	"github.com/HobiqoraLabs/ChaosLab/internal/project"
 )
 
 // currentProject resolves the selected project using the global --project flag or cwd.

@@ -1,5 +1,5 @@
 /*
-Copyright © 2026
+Copyright © 2026 ASN <hobiqora@gmail.com>
 */
 package cmd
 
@@ -13,9 +13,9 @@ import (
 	"strings"
 	"syscall"
 
-	"github.com/amansinghnishad/ChaosLab/internal/definition"
-	"github.com/amansinghnishad/ChaosLab/internal/engine"
-	"github.com/amansinghnishad/ChaosLab/internal/safety"
+	"github.com/HobiqoraLabs/ChaosLab/internal/definition"
+	"github.com/HobiqoraLabs/ChaosLab/internal/engine"
+	"github.com/HobiqoraLabs/ChaosLab/internal/safety"
 	"github.com/spf13/cobra"
 )
 

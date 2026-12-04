@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/amansinghnishad/ChaosLab/internal/definition"
-	"github.com/amansinghnishad/ChaosLab/internal/project"
+	"github.com/HobiqoraLabs/ChaosLab/internal/definition"
+	"github.com/HobiqoraLabs/ChaosLab/internal/project"
 )
 
 // Plan is a validated, non-executable preview of one experiment and its target.

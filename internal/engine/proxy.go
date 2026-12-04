@@ -15,7 +15,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/amansinghnishad/ChaosLab/internal/definition"
+	"github.com/HobiqoraLabs/ChaosLab/internal/definition"
 )
 
 const maxConcurrentRequests = definition.MaxConcurrentRequests

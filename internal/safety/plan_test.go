@@ -3,8 +3,8 @@ package safety
 import (
 	"testing"
 
-	"github.com/amansinghnishad/ChaosLab/internal/definition"
-	"github.com/amansinghnishad/ChaosLab/internal/project"
+	"github.com/HobiqoraLabs/ChaosLab/internal/definition"
+	"github.com/HobiqoraLabs/ChaosLab/internal/project"
 )
 
 func TestBuildPlanReturnsValidatedReadOnlyPreview(t *testing.T) {
