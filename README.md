@@ -32,11 +32,16 @@ Docker is optional. See [DOCKER.md](DOCKER.md) for container usage and its curre
 
 ## Install
 
-From a checkout of this repository:
+Install the latest release with Go:
 
 ```sh
-go install ./cmd/chaos
+go install github.com/HobiqoraLabs/ChaosLab/cmd/chaos@latest
 ```
+
+Or download a prebuilt archive for Linux, macOS, or Windows from
+[Releases](https://github.com/HobiqoraLabs/ChaosLab/releases) and verify it
+against `checksums.txt`. From a checkout of this repository, use
+`go install ./cmd/chaos`.
 
 Make sure Go's install directory is on your `PATH`. See [INSTALL.md](INSTALL.md) for details and project setup.
 

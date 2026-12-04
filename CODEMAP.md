@@ -8,7 +8,8 @@ that form the current CLI. Update it in the same change that adds or moves code.
 | File | Responsibility |
 | --- | --- |
 | `chaos/main.go` | Executable entry point; starts the Cobra CLI and produces the lowercase `chaos` binary. |
-| `root.go` | Creates the Cobra root command, defines `--project` and `--verbose`, opens the guided menu for interactive no-argument use, and exits nonzero on command errors. |
+| `root.go` | Creates the Cobra root command, defines `--project`, `--verbose`, and `--version`, opens the guided menu for interactive no-argument use, and exits nonzero on command errors. |
+| `version.go` | `buildVersion` reports the release version linked by the release workflow, the module version from `go install module@version`, or `(devel)`. |
 | `commandLog.go` | Writes timestamped command failures, guided-menu errors, and optional start/completion events to stderr without recording argument values. |
 | `ui.go` | Provides the terminal menu shell, entry behavior, terminal detection, shared prompts, and project status header. |
 | `uiProject.go` | Guides project selection, project detail viewing, and safe initialization. |
@@ -23,6 +24,7 @@ that form the current CLI. Update it in the same change that adds or moves code.
 | `targetList.go` | `targetListCmd` lists validated target files in name order. |
 | `targetShow.go` | `targetShowCmd` displays a validated target definition without contacting the service. |
 | `targetShow_test.go` | Verifies target details are displayed and unknown targets return an error. |
+| `version_test.go` | Verifies the linked release version takes precedence and a version is always reported. |
 | `experiment.go` | Parent command for experiment definitions and lifecycle. |
 | `experimentCreate.go` | `experimentCreateCmd` writes a new bounded YAML definition. |
 | `experimentList.go` | `experimentListCmd` lists definitions after validating them and their target references. |
@@ -53,6 +55,7 @@ that form the current CLI. Update it in the same change that adds or moves code.
 
 - `ARCHITECTURE.md` describes package boundaries and dependency direction.
 - `CONFIGURATION.md` documents the project, target, and experiment YAML formats.
+- `CHANGELOG.md` records user-visible changes per release; the release workflow uses each version's section as its release notes.
 - `CONTRIBUTING.md` explains Go setup, local checks, CI, and pull request guidelines.
 - `INSTALL.md` explains one-time host installation and project initialization.
 - `LOGGING.md` describes command error and verbose event logs.
@@ -72,6 +75,7 @@ that form the current CLI. Update it in the same change that adds or moves code.
 | File | Responsibility |
 | --- | --- |
 | `workflows/ci.yml` | Checks formatting, verifies modules, vets, builds, and tests on Linux, macOS, and Windows (race detector on Linux and macOS), and builds the Docker image. |
+| `workflows/release.yml` | On a `vX.Y.Z` tag push, tests, cross-compiles versioned archives for Linux, macOS, and Windows (amd64 and arm64), writes `checksums.txt`, and publishes a GitHub release with notes from `CHANGELOG.md`. |
 | `dependabot.yml` | Opens weekly update PRs for Go modules, GitHub Actions, and Docker base images. |
 
 ## Modularity rule

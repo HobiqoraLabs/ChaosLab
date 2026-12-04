@@ -45,6 +45,7 @@ func Execute() {
 }
 
 func init() {
+	rootCmd.Version = buildVersion()
 	rootCmd.PersistentFlags().StringVar(&projectPath, "project", "", "project directory (defaults to the current directory and its parents)")
 	rootCmd.PersistentFlags().BoolVar(&verbose, "verbose", false, "log command start and completion events to stderr")
 }

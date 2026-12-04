@@ -69,9 +69,24 @@ request and on every push to `main`:
 All four checks must pass, and one approving review is required, before a pull
 request can merge into `main`.
 
+## Releases
+
+Maintainers publish a release by adding a `## [vX.Y.Z]` section to
+[CHANGELOG.md](CHANGELOG.md), merging it, and pushing a matching tag from
+`main`:
+
+```sh
+git tag -a vX.Y.Z -m "vX.Y.Z" && git push origin vX.Y.Z
+```
+
+[`.github/workflows/release.yml`](.github/workflows/release.yml) then builds the
+archives and checksums and publishes the GitHub release.
+
 ## Pull request guidelines
 
 - Keep each pull request to one logical change, and add or update tests for it.
+- Add user-visible changes to an `## [Unreleased]` section at the top of
+  [CHANGELOG.md](CHANGELOG.md).
 - Preserve the safety boundaries described in [README.md](README.md): loopback
   targets only, GET and HEAD forwarding, the confirmation flow, and run limits.
 - When you add or move source files, update [CODEMAP.md](CODEMAP.md). Update
