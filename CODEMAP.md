@@ -66,6 +66,13 @@ that form the current CLI. Update it in the same change that adds or moves code.
 | `compose.yaml` | Builds/runs the CLI and mounts a host project directory at `/workspace`. |
 | `.dockerignore` | Keeps local Git metadata, project definitions, binaries, and tests out of the image build context. |
 
+## Repository automation (`.github/`)
+
+| File | Responsibility |
+| --- | --- |
+| `workflows/ci.yml` | Checks formatting, verifies modules, vets, builds, and tests on Linux, macOS, and Windows (race detector on Linux and macOS), and builds the Docker image. |
+| `dependabot.yml` | Opens weekly update PRs for Go modules, GitHub Actions, and Docker base images. |
+
 ## Modularity rule
 
 Keep Cobra handlers focused on flags, arguments, and output. Put schema rules

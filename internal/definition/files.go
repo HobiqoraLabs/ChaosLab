@@ -150,6 +150,7 @@ func writeNewFile(path string, data []byte) error {
 		return err
 	}
 	if err := file.Close(); err != nil {
+		_ = os.Remove(path)
 		return err
 	}
 	return nil

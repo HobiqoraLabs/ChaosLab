@@ -82,7 +82,7 @@ func ValidateTarget(target Target) error {
 			return fmt.Errorf("target URL port must be between 1 and 65535")
 		}
 	}
-	if !isLoopbackHost(parsed.Hostname()) {
+	if !IsLoopbackHost(parsed.Hostname()) {
 		return fmt.Errorf("target URL must point to localhost or a loopback IP address")
 	}
 	return nil
@@ -139,7 +139,8 @@ func validateName(name string) error {
 	return nil
 }
 
-func isLoopbackHost(host string) bool {
+// IsLoopbackHost reports whether host is localhost, a .localhost name, or a loopback IP.
+func IsLoopbackHost(host string) bool {
 	host = strings.TrimSuffix(strings.ToLower(host), ".")
 	if host == "localhost" || strings.HasSuffix(host, ".localhost") {
 		return true
