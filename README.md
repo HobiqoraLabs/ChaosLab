@@ -128,6 +128,15 @@ See [ARCHITECTURE.md](ARCHITECTURE.md), [CODEMAP.md](CODEMAP.md), and [CONFIGURA
 
 The initial implementation supports local HTTP proxy faults. Additional fault adapters, health and recovery observations, saved run history, and report exports are planned architecture areas, not features in the current CLI. See [ARCHITECTURE.md](ARCHITECTURE.md) for the package boundaries intended to support that expansion.
 
+These areas are open for contributors. Comment on an issue to pick it up:
+
+- [#7 Baseline, run, and recovery observations](https://github.com/HobiqoraLabs/ChaosLab/issues/7)
+- [#8 Saved run history](https://github.com/HobiqoraLabs/ChaosLab/issues/8)
+- [#9 Run reports as text, JSON, and Markdown](https://github.com/HobiqoraLabs/ChaosLab/issues/9)
+- [#10 More HTTP fault types](https://github.com/HobiqoraLabs/ChaosLab/issues/10)
+
+All open tasks are listed under [`help wanted`](https://github.com/HobiqoraLabs/ChaosLab/labels/help%20wanted).
+
 ## License
 
 Chaos Lab is available under the MIT License. See [LICENSE](LICENSE).
